@@ -6,23 +6,51 @@ create table profiles (
   first_name text not null,
   birth_year int not null,
   high_school text not null,
-  college_id text not null,
-  start_term text not null,            -- e.g. 'Fall 2027'
-  major text not null,
-  dorms text[] not null default '{}',  -- ranked preferences
+  class_year int not null,             -- e.g. 2027
+  path text not null,                  -- 'college' | 'community' | 'trade' | 'working'
+  school_id text,                      -- listed school, or null
+  school_name text,                    -- typed in when not listed
+  focus text not null,                 -- major, program or job
+  housing text not null,               -- 'dorm' | 'apartment'
+  start_term text,                     -- dorm: e.g. 'Fall 2027'
+  dorms text[] not null default '{}',  -- dorm: ranked preferences
+  area text,                           -- apartment: e.g. 'Hammond'
+  budget int,                          -- apartment: max monthly rent per person
+  move_in text,                        -- apartment: 'YYYY-MM'
   bio text not null default '',
   answers jsonb not null default '{}', -- lifestyle quiz
   instagram text,
-  verified boolean not null default false,
+  phone_verified boolean not null default false,
+  school_email_verified boolean not null default false,
+  id_status text not null default 'none', -- 'none' | 'pending' | 'approved' | 'rejected'
   premium_until timestamptz,
   boosted_until timestamptz,
   created_at timestamptz not null default now()
 );
 
--- Phone numbers live in their own table so they are never sent with a profile.
+-- Phone numbers and school emails live in their own table so they are
+-- never sent with a profile.
 create table private_contact (
   user_id uuid primary key references profiles on delete cascade,
-  phone text not null
+  phone text not null,
+  school_email text
+);
+
+-- ID check submissions, reviewed by a person. Delete photos after review.
+create table id_checks (
+  id bigint generated always as identity primary key,
+  user_id uuid references profiles on delete cascade,
+  id_photo_path text not null,
+  selfie_path text not null,
+  status text not null default 'pending',
+  reviewed_at timestamptz,
+  created_at timestamptz not null default now()
+);
+
+create table blocks (
+  blocker uuid references profiles on delete cascade,
+  blocked uuid references profiles on delete cascade,
+  primary key (blocker, blocked)
 );
 
 create table swipes (
@@ -80,6 +108,8 @@ alter table swipes enable row level security;
 alter table matches enable row level security;
 alter table messages enable row level security;
 alter table reports enable row level security;
+alter table id_checks enable row level security;
+alter table blocks enable row level security;
 
 create policy "read profiles" on profiles for select using (auth.uid() is not null);
 create policy "edit own profile" on profiles for all using (id = auth.uid());
@@ -94,3 +124,8 @@ create policy "send in my chats" on messages for insert with check (
   exists (select 1 from matches m where m.id = match_id and auth.uid() in (m.user_a, m.user_b))
 );
 create policy "file reports" on reports for insert with check (reporter = auth.uid());
+create policy "submit own id check" on id_checks for insert with check (user_id = auth.uid());
+create policy "own blocks" on blocks for all using (blocker = auth.uid());
+-- Verification flags must only be set by the server (after a code or a
+-- review), never by the app. Enforce this with a trigger or by moving the
+-- flags to a table users cannot write to.

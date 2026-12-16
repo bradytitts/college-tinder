@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Linking, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { getCollege } from '../data/schools';
 import { compatibility } from '../lib/compat';
+import { inPool } from '../lib/pool';
 import { useStore } from '../lib/store';
 import { Avatar, Button, C, Card, T } from '../ui';
 import { ProfileCard } from './Swipe';
@@ -19,7 +20,7 @@ export default function Matches({
   const me = store.me!;
   const matches = store.matches.map((id) => store.profiles.find((p) => p.id === id)!).filter(Boolean);
   const likedYou = store.profiles.filter(
-    (p) => p.likesYou && p.collegeId === me.collegeId && !store.swipes[p.id],
+    (p) => p.likesYou && inPool(me, p) && !store.swipes[p.id],
   );
 
   if (openId) return <Chat id={openId} onBack={() => setOpenId(null)} />;
@@ -34,7 +35,7 @@ export default function Matches({
           <ScrollView horizontal showsHorizontalScrollIndicator={false}>
             {likedYou.map((p) => (
               <View key={p.id} style={{ alignItems: 'center', marginRight: 14 }}>
-                <Avatar name={p.name} color={getCollege(p.collegeId)!.color} size={56} />
+                <Avatar name={p.name} color={(getCollege(p.schoolId ?? '')?.color ?? C.brandDark)} size={56} />
                 <Text style={[T.sub, { marginTop: 4 }]}>{p.name}</Text>
               </View>
             ))}
@@ -42,7 +43,7 @@ export default function Matches({
         ) : (
           <Pressable onPress={openPaywall} style={{ flexDirection: 'row', alignItems: 'center' }}>
             <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: C.gold, alignItems: 'center', justifyContent: 'center', marginRight: 12 }}>
-              <Text style={{ color: '#fff', fontWeight: '800', fontSize: 20 }}>{likedYou.length}</Text>
+              <Text style={{ color: C.onGold, fontWeight: '800', fontSize: 20 }}>{likedYou.length}</Text>
             </View>
             <View style={{ flex: 1 }}>
               <Text style={T.h3}>{likedYou.length} people liked you</Text>
@@ -64,7 +65,7 @@ export default function Matches({
         return (
           <Pressable key={p.id} onPress={() => setOpenId(p.id)}>
             <Card style={{ flexDirection: 'row', alignItems: 'center' }}>
-              <Avatar name={p.name} color={getCollege(p.collegeId)!.color} size={52} />
+              <Avatar name={p.name} color={(getCollege(p.schoolId ?? '')?.color ?? C.brandDark)} size={52} />
               <View style={{ flex: 1, marginLeft: 12 }}>
                 <Text style={T.h3}>
                   {p.name} · {compatibility(me.answers, p.answers)}%
@@ -88,6 +89,7 @@ function Chat({ id, onBack }: { id: string; onBack: () => void }) {
   const [text, setText] = useState('');
   const [confirmShare, setConfirmShare] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
+  const [safety, setSafety] = useState(false);
   const alreadyShared = msgs.some((m) => m.kind === 'phone');
 
   const send = () => {
@@ -102,17 +104,39 @@ function Chat({ id, onBack }: { id: string; onBack: () => void }) {
         <Pressable onPress={onBack} style={{ padding: 6, marginRight: 6 }}>
           <Text style={{ fontSize: 22 }}>‹</Text>
         </Pressable>
-        <Avatar name={p.name} color={getCollege(p.collegeId)!.color} size={36} />
+        <Avatar name={p.name} color={(getCollege(p.schoolId ?? '')?.color ?? C.brandDark)} size={36} />
         <Pressable onPress={() => setShowProfile(!showProfile)} style={{ flex: 1, marginLeft: 10 }}>
           <Text style={T.h3}>{p.name}</Text>
           <Text style={T.sub}>{showProfile ? 'Hide profile' : 'View profile'}</Text>
         </Pressable>
         {p.instagram && (
           <Pressable onPress={() => Linking.openURL(`https://instagram.com/${p.instagram}`)}>
-            <Text style={[T.sub, { color: C.brand }]}>@{p.instagram}</Text>
+            <Text style={[T.sub, { color: C.gold }]}>@{p.instagram}</Text>
           </Pressable>
         )}
+        <Pressable onPress={() => setSafety(!safety)} style={{ padding: 6, marginLeft: 8 }} accessibilityLabel="Report or block">
+          <Text style={{ fontSize: 18, color: C.sub }}>⋯</Text>
+        </Pressable>
       </View>
+
+      {safety && (
+        <Card style={{ margin: 12, marginBottom: 0 }}>
+          <Text style={[T.h3, { marginBottom: 8 }]}>Report or block {p.name}</Text>
+          {['Fake profile or scam', 'Asked me for money', 'Harassment or inappropriate', 'Just block'].map((r) => (
+            <Button
+              key={r}
+              title={r}
+              kind="ghost"
+              style={{ marginBottom: 8 }}
+              onPress={() => {
+                store.blockAndReport(id, r === 'Just block' ? null : r);
+                onBack();
+              }}
+            />
+          ))}
+          <Text style={T.sub}>They won’t be told. Reports are reviewed by our team.</Text>
+        </Card>
+      )}
 
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 14 }}>
         {showProfile && <ProfileCard profile={p} score={compatibility(store.me!.answers, p.answers)} />}
@@ -140,7 +164,8 @@ function Chat({ id, onBack }: { id: string; onBack: () => void }) {
       {confirmShare && (
         <Card style={{ margin: 12, marginBottom: 0 }}>
           <Text style={[T.body, { marginBottom: 10 }]}>
-            Share your number ({store.me!.phone}) with {p.name}? Only do this with people you trust. Never send money to someone you met online.
+            Share your number ({store.me!.phone}) with {p.name}? Only do this with people you trust. Never send money, deposits or gift cards to
+            someone you met online.
           </Text>
           <View style={{ flexDirection: 'row' }}>
             <Button title="Cancel" kind="ghost" onPress={() => setConfirmShare(false)} style={{ flex: 1, marginRight: 8 }} />

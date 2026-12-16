@@ -1,17 +1,21 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, TextInput, TextInputProps, View, ViewStyle } from 'react-native';
 
+// Black background with purple and gold accents.
 export const C = {
-  bg: '#FFF8F3',
-  card: '#FFFFFF',
-  text: '#1D1B20',
-  sub: '#6B6670',
-  line: '#EAE3DD',
-  brand: '#FF5A5F',
-  brandDark: '#D9363C',
-  good: '#1F9D55',
-  warn: '#C77700',
-  gold: '#E8A400',
+  bg: '#0A0A0D',
+  card: '#17151D',
+  raised: '#221F2B',
+  text: '#F5F3F7',
+  sub: '#A39DAF',
+  line: '#2E2A38',
+  brand: '#8B3DFF', // purple
+  brandDark: '#6A1FE0',
+  gold: '#F2C230',
+  onGold: '#1A1400',
+  good: '#3DD68C',
+  warn: '#F2C230',
+  bad: '#FF6B6B',
 };
 
 export function Button({
@@ -28,6 +32,7 @@ export function Button({
   style?: ViewStyle;
 }) {
   const bg = kind === 'primary' ? C.brand : kind === 'gold' ? C.gold : 'transparent';
+  const fg = kind === 'gold' ? C.onGold : kind === 'ghost' ? C.text : '#fff';
   return (
     <Pressable
       accessibilityRole="button"
@@ -40,7 +45,7 @@ export function Button({
         style,
       ]}
     >
-      <Text style={[s.btnText, { color: kind === 'ghost' ? C.text : '#fff' }]}>{title}</Text>
+      <Text style={[s.btnText, { color: fg }]}>{title}</Text>
     </Pressable>
   );
 }
@@ -115,10 +120,7 @@ const s = StyleSheet.create({
     borderRadius: 18,
     padding: 16,
     marginBottom: 14,
-    shadowColor: '#000',
-    shadowOpacity: 0.06,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 3 },
-    elevation: 2,
+    borderWidth: 1,
+    borderColor: C.line,
   },
 });

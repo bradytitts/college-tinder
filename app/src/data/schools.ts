@@ -34,6 +34,59 @@ export const HIGH_SCHOOLS = [
 
 export type HighSchool = (typeof HIGH_SCHOOLS)[number];
 
+export const CLASS_YEARS = [2026, 2027, 2028] as const;
+
+// Email domains accepted for high school email verification.
+// TODO: confirm the student email domain with St. Tammany Parish Public
+// Schools (STPSB) before launch. Students log in with STPSB credentials on
+// district Chromebooks, but the exact student email domain is unconfirmed.
+export const HIGH_SCHOOL_EMAIL_DOMAINS = ['stpsb.org'];
+
+export function isSchoolEmail(email: string): boolean {
+  const domain = email.trim().toLowerCase().split('@')[1] ?? '';
+  return HIGH_SCHOOL_EMAIL_DOMAINS.some((d) => domain === d || domain.endsWith('.' + d));
+}
+
+// What the student is doing after high school.
+export type Path = 'college' | 'community' | 'trade' | 'working';
+
+export const PATHS: { id: Path; label: string; emoji: string; hint: string }[] = [
+  { id: 'college', label: '4-year college', emoji: '🎓', hint: 'Dorms or off-campus apartments' },
+  { id: 'community', label: 'Community college', emoji: '📘', hint: 'Find people to split an apartment' },
+  { id: 'trade', label: 'Trade / technical school', emoji: '🔧', hint: 'Welding, nursing, electrician, cosmetology and more' },
+  { id: 'working', label: 'Working / gap year', emoji: '💼', hint: 'Find roommates to share a place' },
+];
+
+// Community and trade schools near the launch area. Most have no dorms, so
+// these students match for shared apartments. Add more as the app grows.
+export const OTHER_SCHOOLS: { id: string; name: string; path: Path; area: string; url: string }[] = [
+  { id: 'ntcc', name: 'Northshore Technical Community College', path: 'trade', area: 'Mandeville / Covington', url: 'https://www.northshorecollege.edu' },
+  { id: 'delgado', name: 'Delgado Community College', path: 'community', area: 'New Orleans', url: 'https://www.dcc.edu' },
+  { id: 'brcc', name: 'Baton Rouge Community College', path: 'community', area: 'Baton Rouge', url: 'https://www.mybrcc.edu' },
+];
+
+// Areas for apartment matching.
+export const AREAS = [
+  'Mandeville / Covington',
+  'Slidell',
+  'Hammond',
+  'New Orleans',
+  'Baton Rouge',
+  'Lafayette',
+  'Ruston',
+  'Oxford, MS',
+  'Starkville, MS',
+  'Tuscaloosa, AL',
+  'Auburn, AL',
+] as const;
+
+export const BUDGETS = [500, 700, 900, 1200]; // max monthly rent per person
+
+export const APARTMENT_SEARCH_LINKS = [
+  { label: 'Apartments.com', url: 'https://www.apartments.com' },
+  { label: 'Zillow rentals', url: 'https://www.zillow.com/rentals/' },
+];
+
 export const COLLEGES: College[] = [
   {
     id: 'lsu',
@@ -245,4 +298,27 @@ export const COLLEGES: College[] = [
 
 export function getCollege(id: string): College | undefined {
   return COLLEGES.find((c) => c.id === id);
+}
+
+// Apartment area for students at each listed college who want off-campus housing.
+export const COLLEGE_AREA: Record<string, string> = {
+  lsu: 'Baton Rouge',
+  selu: 'Hammond',
+  ull: 'Lafayette',
+  olemiss: 'Oxford, MS',
+  alabama: 'Tuscaloosa, AL',
+  auburn: 'Auburn, AL',
+  msstate: 'Starkville, MS',
+  latech: 'Ruston',
+};
+
+export function schoolDisplayName(p: { path: Path; schoolId?: string; schoolName?: string }): string {
+  if (p.path === 'working') return 'Working / gap year';
+  if (p.schoolId) {
+    const c = getCollege(p.schoolId);
+    if (c) return c.shortName;
+    const o = OTHER_SCHOOLS.find((x) => x.id === p.schoolId);
+    if (o) return o.name;
+  }
+  return p.schoolName ?? 'Undecided';
 }

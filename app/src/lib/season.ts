@@ -11,9 +11,13 @@ export function moveInDate(term: Term): Date {
   return term.season === 'Fall' ? new Date(term.year, 7, 15) : new Date(term.year, 0, 10);
 }
 
-export function modeFor(term: Term, now: Date = new Date()): Mode {
-  const switchAt = new Date(moveInDate(term).getTime() - CAMPUS_LEAD_DAYS * 86_400_000);
-  return now >= switchAt ? 'campus' : 'housing';
+export function switchDate(moveIn: Date): Date {
+  return new Date(moveIn.getTime() - CAMPUS_LEAD_DAYS * 86_400_000);
+}
+
+export function modeFor(moveIn: Date | null, now: Date = new Date()): Mode {
+  if (!moveIn) return 'housing';
+  return now >= switchDate(moveIn) ? 'campus' : 'housing';
 }
 
 export function daysUntil(dateIso: string, now: Date = new Date()): number {

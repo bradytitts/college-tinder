@@ -1,9 +1,10 @@
 import React, { useMemo, useState } from 'react';
 import { Modal, ScrollView, Text, View } from 'react-native';
-import { Profile } from '../data/demoProfiles';
+import { Badges, Profile } from '../data/demoProfiles';
 import { QUIZ } from '../data/quiz';
-import { getCollege } from '../data/schools';
+import { getCollege, schoolDisplayName } from '../data/schools';
 import { compatibility, sharedDorms } from '../lib/compat';
+import { inPool, monthLabel } from '../lib/pool';
 import { termLabel } from '../lib/season';
 import { useStore } from '../lib/store';
 import { Avatar, Button, C, Card, Chip, T } from '../ui';
@@ -11,18 +12,20 @@ import { Avatar, Button, C, Card, Chip, T } from '../ui';
 export default function Swipe({ openPaywall, openMatch }: { openPaywall: () => void; openMatch: (id: string) => void }) {
   const store = useStore();
   const me = store.me!;
-  const college = getCollege(me.collegeId)!;
+  const isDorm = me.housing === 'dorm';
+  const where = isDorm ? schoolDisplayName(me) : me.area;
   const [dormOnly, setDormOnly] = useState(false);
   const [justMatched, setJustMatched] = useState<Profile | null>(null);
 
   const deck = useMemo(
     () =>
       store.profiles
-        .filter((p) => p.collegeId === me.collegeId && termLabel(p.term) === termLabel(me.term))
+        .filter((p) => inPool(me, p))
         .filter((p) => !store.swipes[p.id])
         .filter((p) => !dormOnly || sharedDorms(me.dorms, p.dorms).length > 0)
         .map((p) => ({ p, score: compatibility(me.answers, p.answers) }))
-        .sort((a, b) => b.score - a.score),
+        // Verified profiles first, then best match.
+        .sort((a, b) => Number(isVerified(b.p.badges)) - Number(isVerified(a.p.badges)) || b.score - a.score),
     [store.profiles, store.swipes, me, dormOnly],
   );
 
@@ -38,11 +41,13 @@ export default function Swipe({ openPaywall, openMatch }: { openPaywall: () => v
   return (
     <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 30 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 12, flexWrap: 'wrap' }}>
-        <Chip
-          label={`${store.premium ? '' : '🔒 '}Shares my dorm picks`}
-          on={dormOnly}
-          onPress={() => (store.premium ? setDormOnly(!dormOnly) : openPaywall())}
-        />
+        {isDorm && me.dorms.length > 0 && (
+          <Chip
+            label={`${store.premium ? '' : '🔒 '}Shares my dorm picks`}
+            on={dormOnly}
+            onPress={() => (store.premium ? setDormOnly(!dormOnly) : openPaywall())}
+          />
+        )}
         <Text style={T.sub}>{store.premium ? 'Unlimited swipes' : `${store.swipesLeft} swipes left today`}</Text>
       </View>
 
@@ -51,7 +56,8 @@ export default function Swipe({ openPaywall, openMatch }: { openPaywall: () => v
           <Text style={{ fontSize: 40 }}>🎉</Text>
           <Text style={[T.h2, { marginTop: 8, textAlign: 'center' }]}>You’ve seen everyone for now</Text>
           <Text style={[T.sub, { textAlign: 'center', marginTop: 6 }]}>
-            More {college.shortName} {termLabel(me.term)} students join every day. Invite friends from your school to grow the pool.
+            More people looking for {isDorm ? `${where} ${me.term ? termLabel(me.term) : ''} dorms` : `apartments in ${where}`} join every day.
+            Invite friends from your school to grow the pool.
           </Text>
         </Card>
       ) : (
@@ -68,14 +74,14 @@ export default function Swipe({ openPaywall, openMatch }: { openPaywall: () => v
       <Modal visible={!!justMatched} transparent animationType="fade" onRequestClose={() => setJustMatched(null)}>
         <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'center', padding: 24 }}>
           <Card style={{ alignItems: 'center', paddingVertical: 28 }}>
-            <Text style={[T.h1, { color: C.brand }]}>It’s a match!</Text>
+            <Text style={[T.h1, { color: C.gold }]}>It’s a match!</Text>
             <View style={{ flexDirection: 'row', marginVertical: 18 }}>
-              <Avatar name={me.name} color={C.text} />
+              <Avatar name={me.name} color={C.brandDark} />
               <View style={{ width: 12 }} />
-              <Avatar name={justMatched?.name ?? '?'} color={college.color} />
+              <Avatar name={justMatched?.name ?? '?'} color={C.brand} />
             </View>
             <Text style={[T.body, { textAlign: 'center', marginBottom: 18 }]}>
-              You and {justMatched?.name} both want to room together at {college.shortName}.
+              You and {justMatched?.name} both want to room together{isDorm ? ` at ${where}` : ` in ${where}`}.
             </Text>
             <Button
               title="Send a message"
@@ -94,38 +100,86 @@ export default function Swipe({ openPaywall, openMatch }: { openPaywall: () => v
   );
 }
 
+export const isVerified = (b: Badges) => b.phone && (b.school || b.id);
+
+export function BadgeRow({ badges }: { badges: Badges }) {
+  const items: [boolean, string][] = [
+    [badges.phone, '📱 Phone'],
+    [badges.school, '🏫 School email'],
+    [badges.id, '🪪 ID checked'],
+  ];
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginBottom: 10 }}>
+      {items.map(([on, label]) => (
+        <View
+          key={label}
+          style={{ borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, marginRight: 6, marginBottom: 6, backgroundColor: on ? 'rgba(61,214,140,0.15)' : C.raised }}
+        >
+          <Text style={{ fontSize: 12, color: on ? C.good : C.sub }}>
+            {on ? '✓ ' : '✗ '}
+            {label}
+          </Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
 export function ProfileCard({ profile: p, score }: { profile: Profile; score: number }) {
   const { me } = useStore();
-  const college = getCollege(p.collegeId)!;
+  const college = p.schoolId ? getCollege(p.schoolId) : undefined;
   const shared = me ? sharedDorms(me.dorms, p.dorms) : [];
   const sameHs = me?.highSchool === p.highSchool;
+  const verified = isVerified(p.badges);
   return (
     <Card style={{ padding: 0, overflow: 'hidden' }}>
-      <View style={{ backgroundColor: college.color, height: 150, alignItems: 'center', justifyContent: 'center' }}>
-        <Avatar name={p.name} color="rgba(255,255,255,0.25)" size={96} />
-        <View style={{ position: 'absolute', top: 12, right: 12, backgroundColor: '#fff', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 }}>
-          <Text style={{ fontWeight: '800', color: score >= 75 ? C.good : score >= 55 ? C.warn : C.brandDark }}>{score}% match</Text>
+      <View style={{ backgroundColor: college?.color ?? C.brandDark, height: 150, alignItems: 'center', justifyContent: 'center' }}>
+        <Avatar name={p.name} color="rgba(255,255,255,0.2)" size={96} />
+        <View style={{ position: 'absolute', top: 12, right: 12, backgroundColor: C.bg, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 }}>
+          <Text style={{ fontWeight: '800', color: score >= 75 ? C.good : score >= 55 ? C.gold : C.bad }}>{score}% match</Text>
         </View>
+        {verified && (
+          <View style={{ position: 'absolute', top: 12, left: 12, backgroundColor: C.gold, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 }}>
+            <Text style={{ fontWeight: '800', color: C.onGold, fontSize: 12 }}>✓ VERIFIED</Text>
+          </View>
+        )}
       </View>
       <View style={{ padding: 16 }}>
         <Text style={T.h1}>
-          {p.name}, {p.age} {p.verified ? <Text style={{ fontSize: 18, color: '#1D9BF0' }}>✓</Text> : null}
+          {p.name}, {p.age}
+        </Text>
+        <Text style={[T.sub, { marginBottom: 6 }]}>
+          {p.focus} · {schoolDisplayName(p)}
+          {p.housing === 'dorm' && p.term ? ` ${termLabel(p.term)}` : ''}
         </Text>
         <Text style={[T.sub, { marginBottom: 10 }]}>
-          {p.major} · {college.shortName} {termLabel(p.term)}
+          🏫 {p.highSchool} · Class of {p.classYear}
+          {sameHs ? <Text style={{ color: C.gold }}>  ·  Same school as you!</Text> : null}
         </Text>
-        <Text style={[T.sub, { marginBottom: 10 }]}>
-          🏫 {p.highSchool}
-          {sameHs ? '  ·  Same school as you!' : ''}
-        </Text>
+        <BadgeRow badges={p.badges} />
         <Text style={[T.body, { marginBottom: 12 }]}>{p.bio}</Text>
-        <Text style={[T.h3, { marginBottom: 6 }]}>Dorm picks</Text>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginBottom: 6 }}>
-          {p.dorms.map((d, i) => (
-            <Chip key={d} label={`${i + 1}. ${d}`} on={shared.includes(d)} />
-          ))}
-        </View>
-        {shared.length > 0 && <Text style={[T.sub, { color: C.good, marginBottom: 10 }]}>You both picked {shared.join(', ')}</Text>}
+        {p.housing === 'dorm' ? (
+          p.dorms.length > 0 && (
+            <>
+              <Text style={[T.h3, { marginBottom: 6 }]}>Dorm picks</Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginBottom: 6 }}>
+                {p.dorms.map((d, i) => (
+                  <Chip key={d} label={`${i + 1}. ${d}`} on={shared.includes(d)} />
+                ))}
+              </View>
+              {shared.length > 0 && <Text style={[T.sub, { color: C.good, marginBottom: 10 }]}>You both picked {shared.join(', ')}</Text>}
+            </>
+          )
+        ) : (
+          <>
+            <Text style={[T.h3, { marginBottom: 6 }]}>Apartment plans</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginBottom: 6 }}>
+              <Chip label={`📍 ${p.area}`} />
+              {p.budget ? <Chip label={`💵 up to $${p.budget}/mo`} /> : null}
+              {p.moveIn ? <Chip label={`📅 ${monthLabel(p.moveIn)}`} /> : null}
+            </View>
+          </>
+        )}
         <Text style={[T.h3, { marginBottom: 6 }]}>Living style</Text>
         {QUIZ.slice(0, 5).map((q) => (
           <Text key={q.id} style={T.sub}>

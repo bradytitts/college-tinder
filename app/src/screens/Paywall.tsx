@@ -16,7 +16,7 @@ export default function Paywall({ visible, onClose }: { visible: boolean; onClos
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
       <ScrollView style={{ backgroundColor: C.bg }} contentContainerStyle={{ padding: 20, paddingTop: 56 }}>
-        <Text style={[T.h1, { marginBottom: 4 }]}>Roomie+ ⭐</Text>
+        <Text style={[T.h1, { marginBottom: 4, color: C.gold }]}>Roomie+ ⭐</Text>
         <Text style={[T.sub, { marginBottom: 18 }]}>Less than a soda a month. Cancel anytime.</Text>
         <Card>
           {perks.map(([icon, text]) => (

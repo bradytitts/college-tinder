@@ -1,6 +1,7 @@
 import { StatusBar } from 'expo-status-bar';
 import React, { useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, SafeAreaView, Text, View } from 'react-native';
+import { moveInFor } from './src/lib/pool';
 import { modeFor } from './src/lib/season';
 import { StoreProvider, useStore } from './src/lib/store';
 import Campus from './src/screens/Campus';
@@ -10,6 +11,7 @@ import Onboarding from './src/screens/Onboarding';
 import Paywall from './src/screens/Paywall';
 import School from './src/screens/School';
 import Swipe from './src/screens/Swipe';
+import Verify from './src/screens/Verify';
 import { C } from './src/ui';
 
 type Tab = 'home' | 'matches' | 'school' | 'me';
@@ -19,6 +21,7 @@ function Main() {
   const [tab, setTab] = useState<Tab>('home');
   const [paywall, setPaywall] = useState(false);
   const [openChat, setOpenChat] = useState<string | null>(null);
+  const [verifyOpen, setVerifyOpen] = useState(false);
 
   if (!store.loaded) {
     return (
@@ -28,8 +31,14 @@ function Main() {
     );
   }
   if (!store.me) return <Onboarding />;
+  // Phone verification is required before using the app. The screen stays
+  // open after the phone step so people can also verify their school email.
+  const needsPhone = !store.verification.phone;
+  if (needsPhone || verifyOpen) {
+    return <Verify required={needsPhone} onPhoneConfirmed={() => setVerifyOpen(true)} onDone={() => setVerifyOpen(false)} />;
+  }
 
-  const mode = store.modeOverride ?? modeFor(store.me.term);
+  const mode = store.modeOverride ?? modeFor(moveInFor(store.me));
   const openPaywall = () => setPaywall(true);
   const tabs: { id: Tab; icon: string; label: string }[] = [
     mode === 'housing' ? { id: 'home', icon: '🔥', label: 'Find' } : { id: 'home', icon: '🎉', label: 'Hangouts' },
@@ -41,7 +50,7 @@ function Main() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg, paddingTop: Platform.OS === 'android' ? 32 : 0 }}>
       <View style={{ paddingHorizontal: 16, paddingVertical: 10, flexDirection: 'row', alignItems: 'center' }}>
-        <Text style={{ fontSize: 24, fontWeight: '900', color: C.brand, flex: 1 }}>roomie</Text>
+        <Text style={{ fontSize: 24, fontWeight: '900', color: C.gold, letterSpacing: 3, flex: 1 }}>ROOMIE</Text>
         <Text style={{ fontSize: 12, color: C.sub }}>{mode === 'housing' ? '🏠 Housing mode' : '🎉 Campus mode'}</Text>
       </View>
 
@@ -60,19 +69,19 @@ function Main() {
           ))}
         {tab === 'matches' && <Matches openId={openChat} setOpenId={setOpenChat} openPaywall={openPaywall} />}
         {tab === 'school' && <School />}
-        {tab === 'me' && <Me openPaywall={openPaywall} />}
+        {tab === 'me' && <Me openPaywall={openPaywall} openVerify={() => setVerifyOpen(true)} />}
       </View>
 
       <View style={{ flexDirection: 'row', borderTopWidth: 1, borderColor: C.line, backgroundColor: C.card, paddingBottom: Platform.OS === 'ios' ? 0 : 8 }}>
         {tabs.map((t) => (
           <Pressable key={t.id} onPress={() => setTab(t.id)} style={{ flex: 1, alignItems: 'center', paddingVertical: 8 }} accessibilityRole="tab">
             <Text style={{ fontSize: 20 }}>{t.icon}</Text>
-            <Text style={{ fontSize: 11, color: tab === t.id ? C.brand : C.sub, fontWeight: tab === t.id ? '700' : '400' }}>{t.label}</Text>
+            <Text style={{ fontSize: 11, color: tab === t.id ? C.gold : C.sub, fontWeight: tab === t.id ? '700' : '400' }}>{t.label}</Text>
           </Pressable>
         ))}
       </View>
       <Paywall visible={paywall} onClose={() => setPaywall(false)} />
-      <StatusBar style="dark" />
+      <StatusBar style="light" />
     </SafeAreaView>
   );
 }

@@ -1,12 +1,27 @@
 import React, { useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
-import { QUIZ, Answers } from '../data/quiz';
-import { COLLEGES, HIGH_SCHOOLS, HighSchool, getCollege } from '../data/schools';
+import { HousingType } from '../data/demoProfiles';
+import { Answers, QUIZ } from '../data/quiz';
+import {
+  AREAS,
+  BUDGETS,
+  CLASS_YEARS,
+  COLLEGES,
+  COLLEGE_AREA,
+  HIGH_SCHOOLS,
+  HighSchool,
+  OTHER_SCHOOLS,
+  PATHS,
+  Path,
+  getCollege,
+} from '../data/schools';
+import { monthLabel, monthOptions } from '../lib/pool';
 import { Term, termLabel, termOptions } from '../lib/season';
 import { MyProfile, useStore } from '../lib/store';
 import { Button, C, Chip, Field, T } from '../ui';
 
-const STEPS = ['About you', 'College', 'Dorms', 'Lifestyle', 'Contact'];
+const STEPS = ['About you', 'After graduation', 'Housing', 'Lifestyle', 'Contact'];
+const NOT_LISTED = '__other__';
 
 export default function Onboarding() {
   const { saveProfile } = useStore();
@@ -14,39 +29,76 @@ export default function Onboarding() {
   const [name, setName] = useState('');
   const [age, setAge] = useState('');
   const [highSchool, setHighSchool] = useState<HighSchool | null>(null);
-  const [collegeId, setCollegeId] = useState<string | null>(null);
+  const [classYear, setClassYear] = useState<number | null>(null);
+  const [path, setPath] = useState<Path | null>(null);
+  const [schoolId, setSchoolId] = useState<string | null>(null);
+  const [schoolName, setSchoolName] = useState('');
+  const [focus, setFocus] = useState('');
+  const [housing, setHousing] = useState<HousingType | null>(null);
   const [term, setTerm] = useState<Term | null>(null);
-  const [major, setMajor] = useState('');
   const [dorms, setDorms] = useState<string[]>([]);
+  const [area, setArea] = useState<string | null>(null);
+  const [budget, setBudget] = useState<number | null>(null);
+  const [moveIn, setMoveIn] = useState<string | null>(null);
   const [answers, setAnswers] = useState<Answers>({});
   const [phone, setPhone] = useState('');
   const [instagram, setInstagram] = useState('');
   const [bio, setBio] = useState('');
 
-  const college = collegeId ? getCollege(collegeId) : undefined;
   const ageNum = parseInt(age, 10);
-  const phoneDigits = phone.replace(/\D/g, '');
+  const college = path === 'college' && schoolId ? getCollege(schoolId) : undefined;
+  const unlisted = schoolId === NOT_LISTED;
+  const schoolChosen = path === 'working' || (!!schoolId && (!unlisted || schoolName.trim().length > 1));
+  const effectiveHousing: HousingType | null = path === 'college' ? housing : 'apartment';
+
+  const pickPath = (p: Path) => {
+    setPath(p);
+    setSchoolId(null);
+    setSchoolName('');
+    setHousing(p === 'college' ? null : 'apartment');
+    setDorms([]);
+  };
+
+  const pickSchool = (id: string) => {
+    setSchoolId(id);
+    setDorms([]);
+    const auto = COLLEGE_AREA[id] ?? OTHER_SCHOOLS.find((o) => o.id === id)?.area;
+    if (auto) setArea(auto);
+  };
+
+  const focusLabel = path === 'college' ? 'Major (or Undecided)' : path === 'working' ? 'What will you be doing?' : 'Program';
+  const focusHint = path === 'college' ? 'e.g. Nursing' : path === 'working' ? 'e.g. Working at a restaurant' : 'e.g. Welding';
 
   const canNext = [
-    name.trim().length > 0 && ageNum >= 17 && ageNum < 100 && !!highSchool,
-    !!collegeId && !!term && major.trim().length > 0,
-    dorms.length > 0,
+    name.trim().length > 0 && ageNum >= 17 && ageNum < 100 && !!highSchool && !!classYear,
+    !!path && schoolChosen && focus.trim().length > 0 && !!effectiveHousing,
+    effectiveHousing === 'dorm'
+      ? !!term && (unlisted || !college || dorms.length > 0)
+      : !!area && !!budget && !!moveIn,
     QUIZ.every((q) => answers[q.id] !== undefined),
-    phoneDigits.length >= 10 && bio.trim().length > 0,
+    phone.replace(/\D/g, '').length >= 10 && bio.trim().length > 0,
   ][step];
 
   const toggleDorm = (d: string) =>
     setDorms((cur) => (cur.includes(d) ? cur.filter((x) => x !== d) : cur.length >= 5 ? cur : [...cur, d]));
 
   const finish = () => {
+    const dorm = effectiveHousing === 'dorm';
     const p: MyProfile = {
       name: name.trim(),
       age: ageNum,
       highSchool: highSchool!,
-      collegeId: collegeId!,
-      term: term!,
-      major: major.trim(),
-      dorms,
+      classYear: classYear!,
+      path: path!,
+      schoolId: unlisted || path === 'working' ? undefined : schoolId!,
+      schoolName: unlisted ? schoolName.trim() : undefined,
+      focus: focus.trim(),
+      housing: effectiveHousing!,
+      term: dorm ? term! : undefined,
+      dorms: dorm ? dorms : [],
+      area: dorm ? undefined : area!,
+      budget: dorm ? undefined : budget!,
+      moveIn: dorm ? undefined : moveIn!,
       bio: bio.trim(),
       answers,
       phone: phone.trim(),
@@ -55,8 +107,14 @@ export default function Onboarding() {
     saveProfile(p);
   };
 
+  const schoolsForPath =
+    path === 'college'
+      ? COLLEGES.map((c) => ({ id: c.id, label: c.shortName }))
+      : OTHER_SCHOOLS.map((o) => ({ id: o.id, label: o.name }));
+
   return (
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 20, paddingTop: 56, paddingBottom: 40 }}>
+      <Text style={{ color: C.gold, fontSize: 30, fontWeight: '900', letterSpacing: 3, marginBottom: 14 }}>ROOMIE</Text>
       <Text style={[T.sub, { marginBottom: 4 }]}>
         Step {step + 1} of {STEPS.length} · {STEPS[step]}
       </Text>
@@ -66,15 +124,21 @@ export default function Onboarding() {
 
       {step === 0 && (
         <>
-          <Text style={[T.h1, { marginBottom: 6 }]}>Find your college roommate 🏠</Text>
-          <Text style={[T.sub, { marginBottom: 20 }]}>Match with seniors from your area headed to the same school.</Text>
+          <Text style={[T.h1, { marginBottom: 6 }]}>Find your roommate 🏠</Text>
+          <Text style={[T.sub, { marginBottom: 20 }]}>For dorms, shared apartments, college, trade school or work.</Text>
           <Field label="First name" value={name} onChangeText={setName} placeholder="Your first name" />
           <Field label="Age" value={age} onChangeText={setAge} keyboardType="number-pad" placeholder="17+" maxLength={2} />
-          {age !== '' && ageNum < 17 && <Text style={{ color: C.brandDark, marginBottom: 10 }}>You must be 17 or older to join.</Text>}
+          {age !== '' && ageNum < 17 && <Text style={{ color: C.bad, marginBottom: 10 }}>You must be 17 or older to join.</Text>}
           <Text style={[T.h3, { marginBottom: 8 }]}>High school</Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginBottom: 10 }}>
             {HIGH_SCHOOLS.map((h) => (
               <Chip key={h} label={h} on={highSchool === h} onPress={() => setHighSchool(h)} />
+            ))}
+          </View>
+          <Text style={[T.h3, { marginBottom: 8 }]}>Class of</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+            {CLASS_YEARS.map((y) => (
+              <Chip key={y} label={`${y}${y === 2027 ? ' (seniors)' : ''}`} on={classYear === y} onPress={() => setClassYear(y)} />
             ))}
           </View>
         </>
@@ -82,39 +146,85 @@ export default function Onboarding() {
 
       {step === 1 && (
         <>
-          <Text style={[T.h2, { marginBottom: 12 }]}>Where are you going?</Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginBottom: 16 }}>
-            {COLLEGES.map((c) => (
-              <Chip
-                key={c.id}
-                label={c.shortName}
-                on={collegeId === c.id}
-                onPress={() => {
-                  setCollegeId(c.id);
-                  setDorms([]);
-                }}
-              />
-            ))}
-          </View>
+          <Text style={[T.h2, { marginBottom: 12 }]}>What’s your plan after high school?</Text>
+          {PATHS.map((p) => (
+            <Chip key={p.id} label={`${p.emoji}  ${p.label}  ·  ${p.hint}`} on={path === p.id} onPress={() => pickPath(p.id)} />
+          ))}
+
+          {path && path !== 'working' && (
+            <>
+              <Text style={[T.h3, { marginTop: 14, marginBottom: 8 }]}>Which school?</Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+                {schoolsForPath.map((s) => (
+                  <Chip key={s.id} label={s.label} on={schoolId === s.id} onPress={() => pickSchool(s.id)} />
+                ))}
+                <Chip label="My school isn’t listed" on={unlisted} onPress={() => setSchoolId(NOT_LISTED)} />
+              </View>
+              {unlisted && (
+                <Field label="School name" value={schoolName} onChangeText={setSchoolName} placeholder="Type your school" />
+              )}
+            </>
+          )}
+
+          {path && <Field label={focusLabel} value={focus} onChangeText={setFocus} placeholder={focusHint} />}
+
+          {path === 'college' && schoolId && (
+            <>
+              <Text style={[T.h3, { marginBottom: 8 }]}>Where do you want to live?</Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+                <Chip label="🏫 Dorm" on={housing === 'dorm'} onPress={() => setHousing('dorm')} />
+                <Chip label="🏢 Shared apartment" on={housing === 'apartment'} onPress={() => setHousing('apartment')} />
+              </View>
+            </>
+          )}
+          {path && path !== 'college' && <Text style={T.sub}>You’ll match with people looking to share an apartment.</Text>}
+        </>
+      )}
+
+      {step === 2 && effectiveHousing === 'dorm' && (
+        <>
           <Text style={[T.h3, { marginBottom: 8 }]}>Which semester do you start?</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginBottom: 16 }}>
             {termOptions().map((t) => (
               <Chip key={termLabel(t)} label={termLabel(t)} on={!!term && termLabel(term) === termLabel(t)} onPress={() => setTerm(t)} />
             ))}
           </View>
-          <Field label="Major (or 'Undecided')" value={major} onChangeText={setMajor} placeholder="e.g. Nursing" />
+          {college ? (
+            <>
+              <Text style={[T.h3, { marginBottom: 4 }]}>Dorms you want at {college.shortName}</Text>
+              <Text style={[T.sub, { marginBottom: 12 }]}>Tap in order of preference, up to 5.</Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+                {college.dorms.map((d) => {
+                  const i = dorms.indexOf(d);
+                  return <Chip key={d} label={i >= 0 ? `${i + 1}. ${d}` : d} on={i >= 0} onPress={() => toggleDorm(d)} />;
+                })}
+              </View>
+            </>
+          ) : (
+            <Text style={T.sub}>We don’t have dorm info for your school yet. You’ll still match with others going there.</Text>
+          )}
         </>
       )}
 
-      {step === 2 && college && (
+      {step === 2 && effectiveHousing === 'apartment' && (
         <>
-          <Text style={[T.h2, { marginBottom: 4 }]}>Dorms you want at {college.shortName}</Text>
-          <Text style={[T.sub, { marginBottom: 14 }]}>Tap in order of preference, up to 5. Your #1 pick is tapped first.</Text>
+          <Text style={[T.h3, { marginBottom: 8 }]}>Where do you want to live?</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginBottom: 12 }}>
+            {AREAS.map((a) => (
+              <Chip key={a} label={a} on={area === a} onPress={() => setArea(a)} />
+            ))}
+          </View>
+          <Text style={[T.h3, { marginBottom: 8 }]}>Max rent you can pay per month (your share)</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginBottom: 12 }}>
+            {BUDGETS.map((b) => (
+              <Chip key={b} label={`$${b}`} on={budget === b} onPress={() => setBudget(b)} />
+            ))}
+          </View>
+          <Text style={[T.h3, { marginBottom: 8 }]}>When do you want to move in?</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
-            {college.dorms.map((d) => {
-              const i = dorms.indexOf(d);
-              return <Chip key={d} label={i >= 0 ? `${i + 1}. ${d}` : d} on={i >= 0} onPress={() => toggleDorm(d)} />;
-            })}
+            {monthOptions().map((m) => (
+              <Chip key={m} label={monthLabel(m)} on={moveIn === m} onPress={() => setMoveIn(m)} />
+            ))}
           </View>
         </>
       )}
@@ -151,7 +261,7 @@ export default function Onboarding() {
       <View style={{ flexDirection: 'row', marginTop: 20 }}>
         {step > 0 && <Button title="Back" kind="ghost" onPress={() => setStep(step - 1)} style={{ flex: 1, marginRight: 10 }} />}
         <Button
-          title={step === STEPS.length - 1 ? 'Start matching' : 'Next'}
+          title={step === STEPS.length - 1 ? 'Next: get verified' : 'Next'}
           disabled={!canNext}
           onPress={() => (step === STEPS.length - 1 ? finish() : setStep(step + 1))}
           style={{ flex: 2 }}

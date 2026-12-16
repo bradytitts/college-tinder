@@ -1,26 +1,22 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
-import { Answers } from '../data/quiz';
-import { DEMO_PROFILES, Profile } from '../data/demoProfiles';
-import { HighSchool } from '../data/schools';
-import { Mode, Term } from './season';
+import { Badges, DEMO_PROFILES, Profile } from '../data/demoProfiles';
+import { Mode } from './season';
 
 export const FREE_SWIPES_PER_DAY = 25;
 export const PRICE_SUB = '$1.99/month';
 export const PRICE_BOOST = '$0.99';
 
-export type MyProfile = {
-  name: string;
-  age: number;
-  highSchool: HighSchool;
-  collegeId: string;
-  term: Term;
-  major: string;
-  dorms: string[];
-  bio: string;
-  answers: Answers;
+export type MyProfile = Omit<Profile, 'id' | 'likesYou' | 'badges' | 'instagram'> & {
   phone: string;
   instagram: string;
+};
+
+export type Verification = {
+  phone: boolean;
+  schoolEmail: string;
+  school: boolean;
+  id: 'none' | 'pending' | 'approved';
 };
 
 export type Message = { from: 'me' | 'them'; text: string; at: number; kind?: 'phone' };
@@ -35,6 +31,9 @@ type State = {
   swipeCount: number;
   boostedUntil: number;
   modeOverride: Mode | null;
+  verification: Verification;
+  blocked: string[];
+  reports: { id: string; reason: string; at: number }[];
 };
 
 const EMPTY: State = {
@@ -47,15 +46,25 @@ const EMPTY: State = {
   swipeCount: 0,
   boostedUntil: 0,
   modeOverride: null,
+  verification: { phone: false, schoolEmail: '', school: false, id: 'none' },
+  blocked: [],
+  reports: [],
 };
 
-const KEY = 'roomie-state-v1';
+const KEY = 'roomie-state-v2';
 const today = () => new Date().toISOString().slice(0, 10);
 
 type Store = State & {
   loaded: boolean;
   profiles: Profile[];
   swipesLeft: number;
+  myBadges: Badges;
+  isVerified: boolean;
+  verifyPhone: () => void;
+  verifySchoolEmail: (email: string) => void;
+  submitId: () => void;
+  approveIdDemo: () => void;
+  blockAndReport: (id: string, reason: string | null) => void;
   saveProfile: (p: MyProfile) => void;
   swipe: (id: string, dir: 'like' | 'pass') => boolean; // returns true on a new match
   sendMessage: (id: string, text: string) => void;
@@ -92,11 +101,29 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       messages: { ...s.messages, [id]: [...(s.messages[id] ?? []), m] },
     });
 
+    const v = state.verification;
+    const myBadges: Badges = { phone: v.phone, school: v.school, id: v.id === 'approved' };
+    const setV = (patch: Partial<Verification>) =>
+      setState((s) => ({ ...s, verification: { ...s.verification, ...patch } }));
+
     return {
       ...state,
       loaded,
-      profiles: DEMO_PROFILES,
+      profiles: DEMO_PROFILES.filter((p) => !state.blocked.includes(p.id)),
       swipesLeft,
+      myBadges,
+      isVerified: myBadges.phone && (myBadges.school || myBadges.id),
+      verifyPhone: () => setV({ phone: true }),
+      verifySchoolEmail: (email) => setV({ schoolEmail: email, school: true }),
+      submitId: () => setV({ id: 'pending' }),
+      approveIdDemo: () => setV({ id: 'approved' }),
+      blockAndReport: (id, reason) =>
+        setState((s) => ({
+          ...s,
+          blocked: [...s.blocked, id],
+          matches: s.matches.filter((m) => m !== id),
+          reports: reason ? [...s.reports, { id, reason, at: Date.now() }] : s.reports,
+        })),
       saveProfile: (p) => setState((s) => ({ ...s, me: p })),
       swipe: (id, dir) => {
         const target = DEMO_PROFILES.find((p) => p.id === id);

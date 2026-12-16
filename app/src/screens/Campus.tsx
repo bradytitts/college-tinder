@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
-import { getCollege } from '../data/schools';
+import { schoolDisplayName } from '../data/schools';
 import { useStore } from '../lib/store';
 import { Button, C, Card, Chip, T } from '../ui';
 
@@ -23,15 +23,15 @@ const TAGS = ['All', 'Food', 'Game day', 'Study', 'School event', 'Sports'];
 
 export default function Campus() {
   const { me } = useStore();
-  const c = getCollege(me!.collegeId)!;
+  const place = me!.housing === 'dorm' ? schoolDisplayName(me!) : me!.area;
   const [tag, setTag] = useState('All');
   const [joined, setJoined] = useState<string[]>([]);
   const list = SAMPLE.filter((p) => tag === 'All' || p.tag === tag);
 
   return (
     <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 30 }}>
-      <Text style={[T.h1, { marginBottom: 2 }]}>Welcome to {c.shortName} 👋</Text>
-      <Text style={[T.sub, { marginBottom: 14 }]}>Hangouts and events with other freshmen this week.</Text>
+      <Text style={[T.h1, { marginBottom: 2 }]}>Welcome to {place} 👋</Text>
+      <Text style={[T.sub, { marginBottom: 14 }]}>Hangouts and events with people your age this week.</Text>
 
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginBottom: 6 }}>
         {TAGS.map((t) => (
@@ -63,8 +63,8 @@ export default function Campus() {
         );
       })}
 
-      <Card style={{ backgroundColor: '#FFF3D6' }}>
-        <Text style={T.h3}>Coming soon</Text>
+      <Card style={{ borderColor: C.gold }}>
+        <Text style={[T.h3, { color: C.gold }]}>Coming soon</Text>
         <Text style={T.sub}>Create your own hangout, floor group chats, and local deals from places near campus.</Text>
       </Card>
     </ScrollView>
