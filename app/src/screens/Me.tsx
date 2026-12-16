@@ -3,7 +3,7 @@ import { ScrollView, Text, View } from 'react-native';
 import { getCollege, schoolDisplayName } from '../data/schools';
 import { monthLabel, moveInFor } from '../lib/pool';
 import { Mode, modeFor, switchDate, termLabel } from '../lib/season';
-import { PRICE_SUB, useStore } from '../lib/store';
+import { PRICE_SUB, inviteCode, useStore } from '../lib/store';
 import { Avatar, Button, C, Card, Chip, T } from '../ui';
 import { BadgeRow } from './Swipe';
 
@@ -50,6 +50,14 @@ export default function Me({ openPaywall, openVerify }: { openPaywall: () => voi
           <Button title="Verify now" kind="gold" onPress={openVerify} />
         </Card>
       )}
+
+      <Card style={{ borderColor: C.gold }}>
+        <Text style={T.h3}>Invite friends 💌</Text>
+        <Text style={[T.sub, { marginVertical: 6 }]}>
+          Your code is on every match you post. The more people from your school join, the better your matches get.
+        </Text>
+        <Text style={{ color: C.gold, fontSize: 26, fontWeight: '900', letterSpacing: 2 }}>{inviteCode(me)}</Text>
+      </Card>
 
       <Card style={{ borderColor: store.premium ? C.good : C.brand }}>
         <Text style={T.h3}>{store.premium ? 'Roomie+ is active ⭐' : `Roomie+ · ${PRICE_SUB}`}</Text>

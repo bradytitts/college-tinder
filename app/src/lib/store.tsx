@@ -159,3 +159,9 @@ export function useStore(): Store {
   if (!s) throw new Error('useStore must be used inside StoreProvider');
   return s;
 }
+
+// Personal invite code printed on share cards, e.g. "BRADY27".
+export function inviteCode(me: { name: string; classYear: number }): string {
+  const letters = me.name.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 6) || 'ROOMIE';
+  return `${letters}${String(me.classYear).slice(-2)}`;
+}

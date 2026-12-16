@@ -20,6 +20,7 @@ Swipe to find a roommate for a college dorm or a shared apartment, whether you'r
   Phone plus (school email or ID) = gold **✓ VERIFIED** badge, and verified profiles are shown first.
 - **Swipe:** dorm seekers see the same school and semester; apartment seekers see the same area, a budget within $300 and a move-in within 2 months
 - **Matches and chat:** "Share my number" only inside a match; **⋯ menu to report or block**
+- **📸 Post your match:** a story-sized "WE MATCHED" card (purple, gold or school colors; initials-only option) to share to Instagram, TikTok or Snapchat. Every card carries the poster's **invite code** (e.g. BRADY27), so each post advertises the app. It opens from the match popup and from the 📸 button in chat.
 - **Housing tab:** dorm students get their college's portal link, how roommate requests work, deadlines and countdown. Apartment seekers get a move-in countdown, search links, a shared-lease checklist and rental scam warnings.
 - **Roomie+ ($1.99/mo) and Boosts ($0.99):** purchases are simulated
 - **Automatic switch** to Campus mode (hangouts) two weeks before move-in

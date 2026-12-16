@@ -11,10 +11,12 @@ export default function Matches({
   openId,
   setOpenId,
   openPaywall,
+  openShare,
 }: {
   openId: string | null;
   setOpenId: (id: string | null) => void;
   openPaywall: () => void;
+  openShare: (id: string) => void;
 }) {
   const store = useStore();
   const me = store.me!;
@@ -23,7 +25,7 @@ export default function Matches({
     (p) => p.likesYou && inPool(me, p) && !store.swipes[p.id],
   );
 
-  if (openId) return <Chat id={openId} onBack={() => setOpenId(null)} />;
+  if (openId) return <Chat id={openId} onBack={() => setOpenId(null)} onShare={() => openShare(openId)} />;
 
   return (
     <ScrollView contentContainerStyle={{ padding: 16 }}>
@@ -82,7 +84,7 @@ export default function Matches({
   );
 }
 
-function Chat({ id, onBack }: { id: string; onBack: () => void }) {
+function Chat({ id, onBack, onShare }: { id: string; onBack: () => void; onShare: () => void }) {
   const store = useStore();
   const p = store.profiles.find((x) => x.id === id)!;
   const msgs = store.messages[id] ?? [];
@@ -114,6 +116,9 @@ function Chat({ id, onBack }: { id: string; onBack: () => void }) {
             <Text style={[T.sub, { color: C.gold }]}>@{p.instagram}</Text>
           </Pressable>
         )}
+        <Pressable onPress={onShare} style={{ padding: 6, marginLeft: 8 }} accessibilityLabel="Post our match">
+          <Text style={{ fontSize: 18 }}>📸</Text>
+        </Pressable>
         <Pressable onPress={() => setSafety(!safety)} style={{ padding: 6, marginLeft: 8 }} accessibilityLabel="Report or block">
           <Text style={{ fontSize: 18, color: C.sub }}>⋯</Text>
         </Pressable>

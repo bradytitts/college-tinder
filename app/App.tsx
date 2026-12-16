@@ -9,6 +9,7 @@ import Matches from './src/screens/Matches';
 import Me from './src/screens/Me';
 import Onboarding from './src/screens/Onboarding';
 import Paywall from './src/screens/Paywall';
+import ShareCard from './src/screens/ShareCard';
 import School from './src/screens/School';
 import Swipe from './src/screens/Swipe';
 import Verify from './src/screens/Verify';
@@ -22,6 +23,7 @@ function Main() {
   const [paywall, setPaywall] = useState(false);
   const [openChat, setOpenChat] = useState<string | null>(null);
   const [verifyOpen, setVerifyOpen] = useState(false);
+  const [shareId, setShareId] = useState<string | null>(null);
 
   if (!store.loaded) {
     return (
@@ -59,6 +61,7 @@ function Main() {
           (mode === 'housing' ? (
             <Swipe
               openPaywall={openPaywall}
+              openShare={setShareId}
               openMatch={(id) => {
                 setOpenChat(id);
                 setTab('matches');
@@ -67,7 +70,7 @@ function Main() {
           ) : (
             <Campus />
           ))}
-        {tab === 'matches' && <Matches openId={openChat} setOpenId={setOpenChat} openPaywall={openPaywall} />}
+        {tab === 'matches' && <Matches openId={openChat} setOpenId={setOpenChat} openPaywall={openPaywall} openShare={setShareId} />}
         {tab === 'school' && <School />}
         {tab === 'me' && <Me openPaywall={openPaywall} openVerify={() => setVerifyOpen(true)} />}
       </View>
@@ -81,6 +84,7 @@ function Main() {
         ))}
       </View>
       <Paywall visible={paywall} onClose={() => setPaywall(false)} />
+      <ShareCard matchId={shareId} onClose={() => setShareId(null)} />
       <StatusBar style="light" />
     </SafeAreaView>
   );

@@ -38,7 +38,7 @@ _Research date: December 2026_
 ### V1.5 (spring 2027)
 9. **Squads:** build a suite group of 2–6.
 10. **Shared dorm checklist:** "Who's bringing the mini-fridge / TV / rug?" with affiliate links (see revenue below).
-11. **"Matched!" share card** for Instagram/TikTok stories, so the app markets itself.
+11. **"Matched!" share card** for Instagram/TikTok stories, so the app markets itself. ✅ Built, with a personal invite code on every card. Next: count sign-ups per code and reward people who invite friends.
 
 ### V2: Campus mode (live by Aug 2027 move-in)
 12. **Mode switch on a schedule:** based on the start term the user picked, the app changes from **Housing mode** to **Campus mode** about 2 weeks before move-in.

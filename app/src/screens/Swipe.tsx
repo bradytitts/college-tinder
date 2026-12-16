@@ -9,7 +9,15 @@ import { termLabel } from '../lib/season';
 import { useStore } from '../lib/store';
 import { Avatar, Button, C, Card, Chip, T } from '../ui';
 
-export default function Swipe({ openPaywall, openMatch }: { openPaywall: () => void; openMatch: (id: string) => void }) {
+export default function Swipe({
+  openPaywall,
+  openMatch,
+  openShare,
+}: {
+  openPaywall: () => void;
+  openMatch: (id: string) => void;
+  openShare: (id: string) => void;
+}) {
   const store = useStore();
   const me = store.me!;
   const isDorm = me.housing === 'dorm';
@@ -89,6 +97,16 @@ export default function Swipe({ openPaywall, openMatch }: { openPaywall: () => v
                 const id = justMatched!.id;
                 setJustMatched(null);
                 openMatch(id);
+              }}
+              style={{ alignSelf: 'stretch', marginBottom: 8 }}
+            />
+            <Button
+              title="📸 Post our match"
+              kind="gold"
+              onPress={() => {
+                const id = justMatched!.id;
+                setJustMatched(null);
+                openShare(id);
               }}
               style={{ alignSelf: 'stretch', marginBottom: 8 }}
             />
