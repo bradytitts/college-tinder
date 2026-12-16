@@ -66,25 +66,32 @@ Spring-start students (picked "Spring 2028") run the same cycle about 5 months l
 
 ## 4. How this makes thousands of dollars
 
-Housing mode is seasonal, so a one-time **"Housing Pass"** sells better than a monthly subscription.
+**Strategy: cheap and high volume.** A roommate app gets better the more people are on it, so a low price that brings in more users (and more payers) beats a high price with few buyers.
 
 | Revenue stream | Price | Notes |
 |---|---|---|
-| **Housing Pass** (one-time) | $7.99–$12.99 | See who liked you, unlimited swipes, advanced filters (dorm, sleep schedule), profile boost, read receipts. Parents often pay. |
-| **Boosts** | $1.99–$2.99 each | Top of the stack for 24h, timed around deadlines |
-| **Dorm shopping affiliate** | 1–8% commission | Students spend about **$12.8B** a year on dorm/apartment furnishings (NRF). The shared checklist is a natural place for links. |
+| **Roomie+ subscription** | **$1.99/month** (or $0.99/month launch promo) | See who liked you, unlimited swipes, dorm and sleep-schedule filters, read receipts. Cheap enough that students don't think twice. Cancel anytime. |
+| **Boosts** | **$0.99 each** | Top of the stack for 24h. Cheap enough to buy many times, especially during deadline weeks. |
+| **Dorm shopping affiliate** | 1–8% commission | Students spend about **$12.8B** a year on dorm/apartment furnishings (NRF). Free to users, so it doesn't slow growth. |
 | **Local business sponsors** (Campus mode) | $50–$300/mo per business | Pizza places, gyms, apartment complexes near campus |
-| **Off-campus apartment / sublease leads** | $25–$100 per lead, or listing fees | Highest value per user. Property managers already pay for student leads. |
-| Later: **B2B to schools/private dorms** | $2k–$20k/yr per school | The RoomSync model, once you have traction |
+| **Off-campus apartment / sublease leads** | $25–$100 per lead, or listing fees | Highest value per user |
+| Later: **B2B to schools/private dorms** | $2k–$20k/yr per school | Once you have traction |
 
-### Example math (one season)
-- 3 schools × 2,000 incoming students on the app = 6,000 users
-- 6% buy a $9.99 Housing Pass = 360 × $9.99 ≈ **$3,600**
-- Boosts: 10% buy one, $2.49 ≈ **$1,500**
+**Keep the free tier generous** (swiping, matching, chat, school page, deadline reminders). Paid features are extras, never the basics, so everyone joins and the matching pool stays big.
+
+### Things to know about $1–2 pricing
+- **App store cut:** Apple and Google take 15% (Small Business Program). $1.99 → about **$1.69** to you; $0.99 → about **$0.84**.
+- **Seasonal product:** most people cancel after they lock in a roommate. Plan on about 3–4 paid months per subscriber in housing season, then they may resubscribe for Campus mode in the fall.
+- **Price floor:** $0.99 is the lowest tier on both stores.
+
+### Example math (one season, 3 schools)
+- 6,000 users
+- 15% subscribe at $1.99/mo (a low price should convert better than a $9.99 pass) = 900 subscribers × 3.5 months × $1.69 ≈ **$5,300**
+- Boosts: 20% buy about 3 at $0.99 → 1,200 users × 3 × $0.84 ≈ **$3,000**
 - Affiliate: 1,500 shoppers × $150 average cart × 4% ≈ **$9,000**
-- **≈ $14,000** before app store cuts (Apple/Google take 15% for small developers). Each added school adds roughly $4–5k.
+- **≈ $17,000** after app store fees, and more users makes matching better, which brings in more users. Each added school adds roughly $5–6k.
 
-These are assumptions, not data. Treat conversion rates as estimates to check against real launches.
+These are assumptions, not data. Test conversion at the first launch school and adjust (for example, try $0.99 vs $1.99 at two different schools).
 
 ---
 
@@ -124,5 +131,5 @@ Pick 1–3 launch schools you or your friends are connected to, and fill in all 
 1. Pick launch schools.
 2. Build the MVP (profiles → quiz → swipe → match → chat → school page with portal link and dates).
 3. Seed each launch school by posting in its Class of 2031 pages, Reddit and TikTok.
-4. Turn on the Housing Pass and the affiliate checklist.
+4. Turn on Roomie+ ($1.99/mo), $0.99 boosts and the affiliate checklist.
 5. Build Campus mode over the summer, before August move-in.
