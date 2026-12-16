@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ROOMIE · Find your roommate</title>
+<meta name="description" content="Swipe to find your college or apartment roommate. Free to join.">
+<meta property="og:title" content="We matched on ROOMIE 🏠">
+<meta property="og:description" content="Find your college or apartment roommate. Tap to join free.">
+<meta name="theme-color" content="#0A0A0D">
+<style>
+  /* Landing page for invite links (roomie.app/i/CODE) shared on stories. */
+  :root { --bg:#0A0A0D; --card:#17151D; --line:#2E2A38; --text:#F5F3F7; --sub:#A39DAF; --purple:#8B3DFF; --gold:#F2C230; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; line-height:1.45; }
+  main { max-width: 440px; margin: 0 auto; padding: 40px 22px 48px; text-align: center; }
+  .logo { color: var(--gold); font-weight: 900; letter-spacing: 6px; font-size: 34px; margin: 0 0 28px; }
+  .invite { border:1px solid var(--gold); background: var(--card); border-radius: 16px; padding: 14px; color: var(--gold); font-weight: 700; margin-bottom: 26px; }
+  .invite[hidden] { display:none; }
+  h1 { font-size: 34px; line-height: 1.1; margin: 0 0 12px; }
+  h1 span { color: var(--purple); }
+  p.lead { color: var(--sub); font-size: 17px; margin: 0 0 28px; }
+  .btn { display:block; width:100%; padding: 16px; border-radius: 14px; font-size: 17px; font-weight: 800; text-decoration:none; margin-bottom: 12px; border: 0; cursor: pointer; }
+  .gold { background: var(--gold); color:#1A1400; }
+  .purple { background: var(--purple); color:#fff; }
+  .ghost { background: transparent; color: var(--text); border: 1px solid var(--line); }
+  ul { list-style:none; padding:0; margin: 30px 0 0; text-align:left; }
+  li { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; margin-bottom: 10px; }
+  li b { color: var(--gold); }
+  .code { font-size: 26px; letter-spacing: 3px; font-weight: 900; color: var(--gold); }
+  footer { color: var(--sub); font-size: 13px; margin-top: 30px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="logo">ROOMIE</div>
+
+  <div class="invite" id="invite" hidden>🎉 A friend invited you<br><span class="code" id="code"></span></div>
+
+  <h1>Find your <span>roommate</span> before move-in</h1>
+  <p class="lead">Swipe on people going to the same school, or looking for a shared apartment near you. Free to join.</p>
+
+  <!-- TODO before launch: replace these links with the real store listings. -->
+  <a class="btn gold" id="ios" href="#">Download on the App Store</a>
+  <a class="btn purple" id="android" href="#">Get it on Google Play</a>
+  <a class="btn ghost" id="open" href="roomie://">Already have ROOMIE? Open it</a>
+
+  <ul>
+    <li><b>Match by school, dorm and lifestyle:</b> sleep schedule, cleanliness, guests and more</li>
+    <li><b>Verified members only:</b> phone, school email or ID check</li>
+    <li><b>Deadlines and housing portal links</b> for your school, so you don’t miss roommate requests</li>
+    <li><b>College, trade school or working?</b> Find people to split an apartment</li>
+  </ul>
+
+  <footer>Sign up with your friend’s code so you both get credit.</footer>
+</main>
+<script>
+  // Read the code from /i/CODE or ?code=CODE.
+  (function () {
+    var m = location.pathname.match(/\/i\/([A-Za-z0-9]{3,12})/) || location.search.match(/[?&]code=([A-Za-z0-9]{3,12})/);
+    if (!m) return;
+    var code = m[1].toUpperCase();
+    document.getElementById('code').textContent = code;
+    document.getElementById('invite').hidden = false;
+    document.getElementById('open').href = 'roomie://invite/' + code;
+    try { navigator.clipboard && navigator.clipboard.writeText(code); } catch (e) {}
+  })();
+</script>
+</body>
+</html>

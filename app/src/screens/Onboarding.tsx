@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { HousingType } from '../data/demoProfiles';
 import { Answers, QUIZ } from '../data/quiz';
@@ -15,6 +15,7 @@ import {
   Path,
   getCollege,
 } from '../data/schools';
+import { initialInviteCode } from '../lib/invite';
 import { monthLabel, monthOptions } from '../lib/pool';
 import { Term, termLabel, termOptions } from '../lib/season';
 import { MyProfile, useStore } from '../lib/store';
@@ -44,6 +45,18 @@ export default function Onboarding() {
   const [phone, setPhone] = useState('');
   const [instagram, setInstagram] = useState('');
   const [bio, setBio] = useState('');
+  const [referral, setReferral] = useState('');
+  const [fromLink, setFromLink] = useState(false);
+
+  // Opened from a friend's story link? Fill in their code automatically.
+  useEffect(() => {
+    initialInviteCode().then((c) => {
+      if (c) {
+        setReferral(c);
+        setFromLink(true);
+      }
+    });
+  }, []);
 
   const ageNum = parseInt(age, 10);
   const college = path === 'college' && schoolId ? getCollege(schoolId) : undefined;
@@ -103,6 +116,7 @@ export default function Onboarding() {
       answers,
       phone: phone.trim(),
       instagram: instagram.trim().replace(/^@/, ''),
+      referredBy: referral.trim().toUpperCase() || undefined,
     };
     saveProfile(p);
   };
@@ -124,6 +138,11 @@ export default function Onboarding() {
 
       {step === 0 && (
         <>
+          {fromLink && (
+            <View style={{ backgroundColor: C.raised, borderColor: C.gold, borderWidth: 1, borderRadius: 14, padding: 12, marginBottom: 14 }}>
+              <Text style={[T.body, { color: C.gold, fontWeight: '700' }]}>🎉 A friend invited you (code {referral})</Text>
+            </View>
+          )}
           <Text style={[T.h1, { marginBottom: 6 }]}>Find your roommate 🏠</Text>
           <Text style={[T.sub, { marginBottom: 20 }]}>For dorms, shared apartments, college, trade school or work.</Text>
           <Field label="First name" value={name} onChangeText={setName} placeholder="Your first name" />
@@ -136,11 +155,12 @@ export default function Onboarding() {
             ))}
           </View>
           <Text style={[T.h3, { marginBottom: 8 }]}>Class of</Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginBottom: 10 }}>
             {CLASS_YEARS.map((y) => (
               <Chip key={y} label={`${y}${y === 2027 ? ' (seniors)' : ''}`} on={classYear === y} onPress={() => setClassYear(y)} />
             ))}
           </View>
+          <Field label="Friend’s invite code (optional)" value={referral} onChangeText={setReferral} autoCapitalize="characters" placeholder="e.g. AVERY27" />
         </>
       )}
 

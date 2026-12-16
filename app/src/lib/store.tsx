@@ -10,6 +10,7 @@ export const PRICE_BOOST = '$0.99';
 export type MyProfile = Omit<Profile, 'id' | 'likesYou' | 'badges' | 'instagram'> & {
   phone: string;
   instagram: string;
+  referredBy?: string; // invite code of the friend whose story brought them here
 };
 
 export type Verification = {

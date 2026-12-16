@@ -20,7 +20,11 @@ Swipe to find a roommate for a college dorm or a shared apartment, whether you'r
   Phone plus (school email or ID) = gold **✓ VERIFIED** badge, and verified profiles are shown first.
 - **Swipe:** dorm seekers see the same school and semester; apartment seekers see the same area, a budget within $300 and a move-in within 2 months
 - **Matches and chat:** "Share my number" only inside a match; **⋯ menu to report or block**
-- **📸 Post your match:** a story-sized "WE MATCHED" card (purple, gold or school colors; initials-only option) to share to Instagram, TikTok or Snapchat. Every card carries the poster's **invite code** (e.g. BRADY27), so each post advertises the app. It opens from the match popup and from the 📸 button in chat.
+- **📸 Post your match → friends join:** the loop that advertises the app
+  1. Match → tap **📸 Post our match** (match popup or chat) → a story-sized "WE MATCHED" card (purple, gold or school colors; initials-only option)
+  2. Tap **Instagram** or **Snapchat**: your invite link (e.g. `roomie.app/i/BRADY27`) is copied, the share menu opens, and the app shows how to add the link (Instagram **Link sticker**, Snapchat **📎**)
+  3. Friends tap the story → **landing page** (`landing/index.html`) → App Store / Google Play, or straight into the app if they have it (`roomie://invite/CODE`)
+  4. Their sign-up shows "A friend invited you" with the code filled in, so the inviter gets credit
 - **Housing tab:** dorm students get their college's portal link, how roommate requests work, deadlines and countdown. Apartment seekers get a move-in countdown, search links, a shared-lease checklist and rental scam warnings.
 - **Roomie+ ($1.99/mo) and Boosts ($0.99):** purchases are simulated
 - **Automatic switch** to Campus mode (hangouts) two weeks before move-in
@@ -37,6 +41,8 @@ npx expo start --web
 ```
 
 ## Before launch
+- **Invite links:** buy a short domain (about $10–15/year), host the `landing/` folder on it (free on Netlify or Vercel; the rewrite files are included), set `INVITE_BASE_URL` in `app/src/lib/invite.ts`, and add the real App Store / Google Play links in `landing/index.html`. `roomie.app` is a placeholder.
+- **One-tap story posting (optional upgrade):** posting straight into an Instagram Story needs a free Meta developer app ID; Snapchat needs Snap Kit (Creative Kit) approval, which also lets the link attach to the snap automatically. Both need a development build (not Expo Go).
 - **Confirm the STPSB student email domain** (`HIGH_SCHOOL_EMAIL_DOMAINS` in `app/src/data/schools.ts`, currently a guess of `stpsb.org`). School districts often block outside emails and third-party sign-ins for students under 18, so school-email codes may not arrive. The ID check is the backup. Ask the district or a school counselor.
 - Real accounts and database (Supabase, schema in `app/supabase/schema.sql`), real text codes (e.g. Twilio Verify), an ID review queue, and real payments (RevenueCat)
 - Check estimated deadlines and dorm lists against each school's site

@@ -1,15 +1,23 @@
+import * as Clipboard from 'expo-clipboard';
 import * as Sharing from 'expo-sharing';
 import React, { useRef, useState } from 'react';
 import { Modal, Platform, ScrollView, Share, Text, View } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 import { getCollege, schoolDisplayName } from '../data/schools';
 import { compatibility, sharedDorms } from '../lib/compat';
+import { inviteLink, inviteLinkShort } from '../lib/invite';
 import { termLabel } from '../lib/season';
 import { inviteCode, useStore } from '../lib/store';
 import { Avatar, Button, C, Chip, T } from '../ui';
 
 // "We matched" card sized for Instagram / TikTok / Snapchat stories (9:16).
-// Every posted card advertises the app and carries the poster's invite code.
+// Every posted card advertises the app and carries the poster's invite link,
+// so people who see the story can tap through and join.
+//
+// Posting goes through the phone's share sheet. One-tap posting straight
+// into Instagram Stories needs a Meta app ID, and Snapchat needs Snap Kit
+// (Creative Kit) approval; with those, the link can be attached to the
+// snap automatically. See README "Before launch".
 
 type Theme = 'purple' | 'gold' | 'school';
 
@@ -20,6 +28,7 @@ export default function ShareCard({ matchId, onClose }: { matchId: string | null
   const [theme, setTheme] = useState<Theme>('purple');
   const [initialsOnly, setInitialsOnly] = useState(false);
   const [status, setStatus] = useState('');
+  const [tip, setTip] = useState<'instagram' | 'snapchat' | 'other' | null>(null);
 
   const me = store.me;
   const them = store.profiles.find((p) => p.id === matchId);
@@ -39,10 +48,18 @@ export default function ShareCard({ matchId, onClose }: { matchId: string | null
   const fg = theme === 'gold' ? C.onGold : '#fff';
   const accent = theme === 'gold' ? '#4B1FA0' : C.gold;
 
-  const caption = `We matched on ROOMIE 🏠 ${where}. Find your roommate with my code ${code}`;
+  const link = inviteLink(code);
+  const caption = `We matched on ROOMIE 🏠 ${where}. Find your roommate: ${link}`;
 
-  const share = async () => {
+  const share = async (target: 'instagram' | 'snapchat' | 'other') => {
     setStatus('');
+    setTip(target);
+    try {
+      // Copy the link first so it can be pasted into the story's link sticker.
+      await Clipboard.setStringAsync(link);
+    } catch {
+      // Clipboard can fail on some browsers; the link is still printed on the card.
+    }
     try {
       if (Platform.OS !== 'web' && (await Sharing.isAvailableAsync())) {
         const uri = await captureRef(cardRef as Parameters<typeof captureRef>[0], { format: 'png', quality: 1, width: 1080, height: 1920 });
@@ -50,7 +67,7 @@ export default function ShareCard({ matchId, onClose }: { matchId: string | null
       } else {
         await Share.share({ message: caption });
       }
-      setStatus('Shared! 🎉');
+      setStatus('Link copied ✓');
     } catch {
       setStatus('Sharing isn’t available here. Screenshot the card to post it.');
     }
@@ -91,7 +108,8 @@ export default function ShareCard({ matchId, onClose }: { matchId: string | null
 
           <View style={{ alignItems: 'center' }}>
             <Text style={{ color: fg, fontSize: 14, fontWeight: '700' }}>Find your roommate on ROOMIE</Text>
-            <Text style={{ color: accent, fontSize: 18, fontWeight: '900', marginTop: 4, letterSpacing: 1 }}>Code: {code}</Text>
+            <Text style={{ color: accent, fontSize: 17, fontWeight: '900', marginTop: 4 }}>{inviteLinkShort(code)}</Text>
+            <Text style={{ color: fg, opacity: 0.7, fontSize: 12, marginTop: 2 }}>Code {code}</Text>
           </View>
         </View>
 
@@ -105,8 +123,31 @@ export default function ShareCard({ matchId, onClose }: { matchId: string | null
         <Text style={[T.sub, { textAlign: 'center', marginVertical: 10 }]}>
           Ask {them.name} before you post. Cards never show phone numbers, last names or high schools.
         </Text>
-        <Button title="Share to story" kind="gold" onPress={share} style={{ alignSelf: 'stretch', marginBottom: 8 }} />
-        {!!status && <Text style={[T.sub, { color: C.good, marginBottom: 8, textAlign: 'center' }]}>{status}</Text>}
+        <View style={{ flexDirection: 'row', alignSelf: 'stretch', marginBottom: 8 }}>
+          <Button title="📷 Instagram" kind="gold" onPress={() => share('instagram')} style={{ flex: 1, marginRight: 8 }} />
+          <Button title="👻 Snapchat" kind="gold" onPress={() => share('snapchat')} style={{ flex: 1 }} />
+        </View>
+        <Button title="TikTok, texts & more" kind="ghost" onPress={() => share('other')} style={{ alignSelf: 'stretch', marginBottom: 8 }} />
+        {!!status && <Text style={[T.sub, { color: C.good, marginBottom: 4, textAlign: 'center' }]}>{status}</Text>}
+        {tip && (
+          <View style={{ alignSelf: 'stretch', backgroundColor: C.raised, borderRadius: 14, padding: 14, marginBottom: 10 }}>
+            <Text style={[T.h3, { marginBottom: 6 }]}>Make your story tappable 👆</Text>
+            {tip === 'instagram' && (
+              <Text style={T.sub}>
+                1. Pick Instagram → Story.{'\n'}2. Tap the sticker button → <Text style={{ color: C.text, fontWeight: '700' }}>Link</Text>.{'\n'}3. Paste
+                your link (it’s already copied) and post.
+              </Text>
+            )}
+            {tip === 'snapchat' && (
+              <Text style={T.sub}>
+                1. Pick Snapchat.{'\n'}2. Tap the <Text style={{ color: C.text, fontWeight: '700' }}>📎 paperclip</Text> on the right.{'\n'}3. Paste your
+                link (it’s already copied) and send to My Story.
+              </Text>
+            )}
+            {tip === 'other' && <Text style={T.sub}>Your link is copied. Paste it in your caption or bio so people can join.</Text>}
+            <Text style={[T.sub, { color: C.gold, marginTop: 8 }]}>{link}</Text>
+          </View>
+        )}
         <Button title="Close" kind="ghost" onPress={onClose} style={{ alignSelf: 'stretch' }} />
       </ScrollView>
     </Modal>

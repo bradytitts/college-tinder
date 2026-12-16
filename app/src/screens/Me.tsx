@@ -3,6 +3,7 @@ import { ScrollView, Text, View } from 'react-native';
 import { getCollege, schoolDisplayName } from '../data/schools';
 import { monthLabel, moveInFor } from '../lib/pool';
 import { Mode, modeFor, switchDate, termLabel } from '../lib/season';
+import { inviteLink } from '../lib/invite';
 import { PRICE_SUB, inviteCode, useStore } from '../lib/store';
 import { Avatar, Button, C, Card, Chip, T } from '../ui';
 import { BadgeRow } from './Swipe';
@@ -57,6 +58,8 @@ export default function Me({ openPaywall, openVerify }: { openPaywall: () => voi
           Your code is on every match you post. The more people from your school join, the better your matches get.
         </Text>
         <Text style={{ color: C.gold, fontSize: 26, fontWeight: '900', letterSpacing: 2 }}>{inviteCode(me)}</Text>
+        <Text style={[T.sub, { marginTop: 4 }]}>{inviteLink(inviteCode(me))}</Text>
+        {me.referredBy && <Text style={[T.sub, { marginTop: 6 }]}>You joined with code {me.referredBy}</Text>}
       </Card>
 
       <Card style={{ borderColor: store.premium ? C.good : C.brand }}>
