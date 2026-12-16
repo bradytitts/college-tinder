@@ -1,6 +1,7 @@
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, SafeAreaView, Text, View } from 'react-native';
+import { hasPlus, initPayments } from './src/lib/payments';
 import { moveInFor } from './src/lib/pool';
 import { scheduleReminders } from './src/lib/reminders';
 import { modeFor } from './src/lib/season';
@@ -34,6 +35,15 @@ function Main() {
     if (loaded && me && remindersOn) scheduleReminders(me);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [me, loaded]);
+
+  // Real payments: connect to the store once, then trust the store's answer
+  // about Roomie+ (so a cancelled or refunded subscription turns off).
+  useEffect(() => {
+    if (!loaded) return;
+    initPayments();
+    hasPlus().then((has) => { if (has !== null && has !== store.premium) store.setPremium(has); });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loaded]);
 
   if (!store.loaded) {
     return (

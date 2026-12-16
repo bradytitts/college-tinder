@@ -49,10 +49,12 @@ npx expo start --web
 ```
 
 ## Before launch
+
+**Getting paid:** follow [docs/GETTING_PAID.md](docs/GETTING_PAID.md). It covers App Store / Google Play payments for Roomie+ and boosts (already coded with RevenueCat; add keys to `app/.env`), Stripe checkout for businesses on `landing/partners.html`, and Amazon/Target affiliate payouts.
 - **Affiliate links:** join Amazon Associates and Target Partners (Impact) and put the real tracking IDs in `app/src/lib/affiliate.ts` and `landing/list.html` (`roomie-20` is a placeholder).
 - **Sponsors and listings** in Campus mode are samples (`app/src/data/local.ts`). Replace them with real paying businesses, and add a real contact email in `landing/partners.html`.
 - **Invite links:** buy a short domain (about $10–15/year), host the `landing/` folder on it (free on Netlify or Vercel; the rewrite files are included), set `INVITE_BASE_URL` in `app/src/lib/invite.ts`, and add the real App Store / Google Play links in `landing/index.html`. `roomie.app` is a placeholder.
 - **One-tap story posting (optional upgrade):** posting straight into an Instagram Story needs a free Meta developer app ID; Snapchat needs Snap Kit (Creative Kit) approval, which also lets the link attach to the snap automatically. Both need a development build (not Expo Go).
 - **Confirm the STPSB student email domain** (`HIGH_SCHOOL_EMAIL_DOMAINS` in `app/src/data/schools.ts`, currently a guess of `stpsb.org`). School districts often block outside emails and third-party sign-ins for students under 18, so school-email codes may not arrive. The ID check is the backup. Ask the district or a school counselor.
-- Real accounts and database (Supabase, schema in `app/supabase/schema.sql`), real text codes (e.g. Twilio Verify), an ID review queue, and real payments (RevenueCat)
+- Real accounts and database (Supabase, schema in `app/supabase/schema.sql`), real text codes (e.g. Twilio Verify), an ID review queue, and RevenueCat keys for real payments
 - Check estimated deadlines and dorm lists against each school's site

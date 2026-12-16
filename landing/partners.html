@@ -24,6 +24,12 @@
   table { width: 100%; border-collapse: collapse; background: var(--card); border-radius: 16px; overflow: hidden; }
   .cta { display:inline-block; background: var(--gold); color:#1A1400; padding: 14px 22px; border-radius: 14px; font-weight: 800; text-decoration:none; margin-top: 26px; }
   small { color: var(--sub); }
+  .plans { margin-top: 30px; }
+  .plan { display:flex; align-items:center; justify-content:space-between; gap:12px; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px; margin-bottom:10px; }
+  .plan b { display:block; }
+  .plan span { color: var(--sub); font-size: 14px; }
+  .pay { background: var(--purple); color:#fff; padding: 10px 16px; border-radius: 12px; font-weight: 800; text-decoration:none; white-space:nowrap; }
+  .pay.off { background: var(--line); color: var(--sub); pointer-events:none; }
 </style>
 </head>
 <body>
@@ -62,8 +68,39 @@
     <p><small>Students are 17+. We never sell personal information; leads are only shared when a student taps “I’m interested” and agrees to be contacted.</small></p>
   </div>
 
+  <div class="plans" id="pay">
+    <h2>Sign up and pay online</h2>
+    <p class="lead" style="font-size:16px;margin-bottom:14px">Secure card checkout by Stripe. Monthly plans cancel anytime. Every listing is reviewed before it goes live; if we can’t run it, you’re refunded in full.</p>
+    <div id="plan-list"></div>
+  </div>
+
   <!-- TODO: replace with a real contact address. -->
   <a class="cta" href="mailto:partners@roomie.app?subject=Partnering%20with%20ROOMIE">Get in touch</a>
 </main>
+<script>
+  // Stripe Payment Links. Create each one in the Stripe dashboard
+  // (Payment Links -> New), then paste its https://buy.stripe.com/... URL here.
+  // Plans with an empty link show "Coming soon" instead of a pay button.
+  // Setup steps: docs/GETTING_PAID.md
+  var PLANS = [
+    { name: 'Local deal · Starter',  detail: 'One deal in Campus mode near one campus', price: '$50/month',  link: '' },
+    { name: 'Local deal · Featured', detail: 'Pinned to the top of local deals, one campus', price: '$150/month', link: '' },
+    { name: 'Local deal · All campuses', detail: 'Featured at every ROOMIE campus', price: '$300/month', link: '' },
+    { name: 'Apartment lead pack', detail: '10 student leads (students who tapped “I’m interested”)', price: '$250', link: '' },
+    { name: 'Featured apartment listing', detail: 'Top of “Next year’s housing” near one campus', price: '$100/month', link: '' }
+  ];
+  var list = document.getElementById('plan-list');
+  PLANS.forEach(function (p) {
+    var row = document.createElement('div'); row.className = 'plan';
+    var info = document.createElement('div');
+    var b = document.createElement('b'); b.textContent = p.name + ' · ' + p.price;
+    var d = document.createElement('span'); d.textContent = p.detail;
+    info.appendChild(b); info.appendChild(d);
+    var a = document.createElement('a');
+    if (/^https:\/\/buy\.stripe\.com\//.test(p.link)) { a.className = 'pay'; a.href = p.link; a.textContent = 'Pay now'; a.rel = 'noopener'; }
+    else { a.className = 'pay off'; a.textContent = 'Coming soon'; }
+    row.appendChild(info); row.appendChild(a); list.appendChild(row);
+  });
+</script>
 </body>
 </html>
