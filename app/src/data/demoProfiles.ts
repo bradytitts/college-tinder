@@ -83,7 +83,7 @@ export const DEMO_PROFILES: Profile[] = [
     focus: 'Nursing', dorms: ['Presidential Village', 'Tutwiler Hall'],
     bio: 'Nursing major, early classes, very organized. Roll Tide!',
     answers: { sleep: 0, wake: 0, clean: 0, guests: 1, overnight: 0, noise: 0, study: 0, temp: 0, social: 1, share: 0 },
-    badges: PHONE_SCHOOL, likesYou: false,
+    badges: PHONE_SCHOOL, likesYou: true,
   },
   {
     ...base, id: 'd7', name: 'Drew', age: 18, highSchool: 'Mandeville High School', schoolId: 'selu',
@@ -111,7 +111,7 @@ export const DEMO_PROFILES: Profile[] = [
     focus: 'Agricultural Business', dorms: ['Oak Hall', 'Magnolia Hall'],
     bio: 'Country music, cowbells, early mornings. Tidy and laid back.',
     answers: { sleep: 0, wake: 0, clean: 1, guests: 1, overnight: 0, noise: 1, study: 1, temp: 0, social: 1, share: 1 },
-    badges: PHONE_SCHOOL, likesYou: false,
+    badges: PHONE_SCHOOL, likesYou: true,
   },
   {
     ...base, id: 'd11', name: 'Reese', age: 18, highSchool: 'Lakeshore High School', schoolId: 'latech',

@@ -16,7 +16,7 @@ export type College = {
   name: string;
   shortName: string;
   city: string;
-  color: string;
+  color: string; // primary school color; full pair is in schoolColors.ts
   portalUrl: string;
   roommateInfoUrl?: string;
   contact: string;
@@ -129,7 +129,7 @@ export const COLLEGES: College[] = [
     name: 'Southeastern Louisiana University',
     shortName: 'Southeastern',
     city: 'Hammond, LA',
-    color: '#006B3F',
+    color: '#1A5632',
     portalUrl: 'https://www.southeastern.edu/admin/housing/apply/',
     roommateInfoUrl: 'https://www.southeastern.edu/admin/housing/faq/',
     contact: 'universityhousing@southeastern.edu · (985) 549-2118',
@@ -179,7 +179,7 @@ export const COLLEGES: College[] = [
     name: 'University of Mississippi',
     shortName: 'Ole Miss',
     city: 'Oxford, MS',
-    color: '#CE1126',
+    color: '#14213D',
     portalUrl: 'https://olemiss.edu/housing/application-information/',
     roommateInfoUrl: 'https://olemiss.edu/housing/roommates/',
     contact: 'housing@olemiss.edu',
@@ -239,7 +239,7 @@ export const COLLEGES: College[] = [
     name: 'Auburn University',
     shortName: 'Auburn',
     city: 'Auburn, AL',
-    color: '#0C2340',
+    color: '#0B2341',
     portalUrl: 'https://universityhousing.auburn.edu',
     contact: 'universityhousing.auburn.edu',
     howItWorks:
@@ -282,7 +282,7 @@ export const COLLEGES: College[] = [
     name: 'Louisiana Tech University',
     shortName: 'La Tech',
     city: 'Ruston, LA',
-    color: '#002F8B',
+    color: '#003087',
     portalUrl: 'https://www.latech.edu/student-life/housing-and-dining/housing/applications-assignments.php',
     contact: 'Housing@LATech.edu · (318) 257-4917',
     howItWorks:

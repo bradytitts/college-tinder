@@ -21,7 +21,7 @@ Swipe to find a roommate for a college dorm or a shared apartment, whether you'r
 - **Swipe:** dorm seekers see the same school and semester; apartment seekers see the same area, a budget within $300 and a move-in within 2 months
 - **Matches and chat:** "Share my number" only inside a match; **⋯ menu to report or block**
 - **📸 Post your match → friends join:** the loop that advertises the app
-  1. Match → tap **📸 Post our match** (match popup or chat) → a story-sized "WE MATCHED" card (purple, gold or school colors; initials-only option)
+  1. Match → tap **📸 Post our match** (match popup or chat) → a story-sized "WE MATCHED" card in **your school's colors** (with a flip option, ROOMIE purple and gold, and initials-only). See [all school cards](docs/screenshots/match-cards-all-schools.png).
   2. Tap **Instagram** or **Snapchat**: your invite link (e.g. `roomie.app/i/BRADY27`) is copied, the share menu opens, and the app shows how to add the link (Instagram **Link sticker**, Snapchat **📎**)
   3. Friends tap the story → **landing page** (`landing/index.html`) → App Store / Google Play, or straight into the app if they have it (`roomie://invite/CODE`)
   4. Their sign-up shows "A friend invited you" with the code filled in, so the inviter gets credit
@@ -29,6 +29,8 @@ Swipe to find a roommate for a college dorm or a shared apartment, whether you'r
 - **Roomie+ ($1.99/mo) and Boosts ($0.99):** purchases are simulated
 - **Automatic switch** to Campus mode (hangouts) two weeks before move-in
 - **Look:** black background with purple and gold accents
+
+**School colors** live in `app/src/data/schoolColors.ts`: each school's two main colors, where they came from (official brand guide or team-color sites), and a fallback to ROOMIE colors for schools with no published colors (Northshore Technical, and any school typed in). Text color on cards is picked automatically so it stays readable.
 
 Colleges loaded: LSU, Southeastern, UL Lafayette, Ole Miss, Alabama, Auburn, Mississippi State, Louisiana Tech. Trade/community: Northshore Technical Community College, Delgado, Baton Rouge Community College. Adding a school = adding an entry in `app/src/data/schools.ts`.
 
