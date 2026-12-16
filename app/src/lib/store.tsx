@@ -1,0 +1,134 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { Answers } from '../data/quiz';
+import { DEMO_PROFILES, Profile } from '../data/demoProfiles';
+import { HighSchool } from '../data/schools';
+import { Mode, Term } from './season';
+
+export const FREE_SWIPES_PER_DAY = 25;
+export const PRICE_SUB = '$1.99/month';
+export const PRICE_BOOST = '$0.99';
+
+export type MyProfile = {
+  name: string;
+  age: number;
+  highSchool: HighSchool;
+  collegeId: string;
+  term: Term;
+  major: string;
+  dorms: string[];
+  bio: string;
+  answers: Answers;
+  phone: string;
+  instagram: string;
+};
+
+export type Message = { from: 'me' | 'them'; text: string; at: number; kind?: 'phone' };
+
+type State = {
+  me: MyProfile | null;
+  swipes: Record<string, 'like' | 'pass'>;
+  matches: string[];
+  messages: Record<string, Message[]>;
+  premium: boolean;
+  swipeDay: string;
+  swipeCount: number;
+  boostedUntil: number;
+  modeOverride: Mode | null;
+};
+
+const EMPTY: State = {
+  me: null,
+  swipes: {},
+  matches: [],
+  messages: {},
+  premium: false,
+  swipeDay: '',
+  swipeCount: 0,
+  boostedUntil: 0,
+  modeOverride: null,
+};
+
+const KEY = 'roomie-state-v1';
+const today = () => new Date().toISOString().slice(0, 10);
+
+type Store = State & {
+  loaded: boolean;
+  profiles: Profile[];
+  swipesLeft: number;
+  saveProfile: (p: MyProfile) => void;
+  swipe: (id: string, dir: 'like' | 'pass') => boolean; // returns true on a new match
+  sendMessage: (id: string, text: string) => void;
+  sharePhone: (id: string) => void;
+  setPremium: (v: boolean) => void;
+  boost: () => void;
+  setModeOverride: (m: Mode | null) => void;
+  resetAll: () => void;
+};
+
+const Ctx = createContext<Store | null>(null);
+
+export function StoreProvider({ children }: { children: React.ReactNode }) {
+  const [state, setState] = useState<State>(EMPTY);
+  const [loaded, setLoaded] = useState(false);
+
+  useEffect(() => {
+    AsyncStorage.getItem(KEY)
+      .then((raw) => {
+        if (raw) setState({ ...EMPTY, ...JSON.parse(raw) });
+      })
+      .finally(() => setLoaded(true));
+  }, []);
+
+  useEffect(() => {
+    if (loaded) AsyncStorage.setItem(KEY, JSON.stringify(state));
+  }, [state, loaded]);
+
+  const store = useMemo<Store>(() => {
+    const count = state.swipeDay === today() ? state.swipeCount : 0;
+    const swipesLeft = state.premium ? Infinity : Math.max(0, FREE_SWIPES_PER_DAY - count);
+    const addMsg = (s: State, id: string, m: Message): State => ({
+      ...s,
+      messages: { ...s.messages, [id]: [...(s.messages[id] ?? []), m] },
+    });
+
+    return {
+      ...state,
+      loaded,
+      profiles: DEMO_PROFILES,
+      swipesLeft,
+      saveProfile: (p) => setState((s) => ({ ...s, me: p })),
+      swipe: (id, dir) => {
+        const target = DEMO_PROFILES.find((p) => p.id === id);
+        const isMatch = dir === 'like' && !!target?.likesYou && !state.matches.includes(id);
+        setState((s) => {
+          const c = s.swipeDay === today() ? s.swipeCount : 0;
+          let next: State = { ...s, swipes: { ...s.swipes, [id]: dir }, swipeDay: today(), swipeCount: c + 1 };
+          if (isMatch) {
+            next = { ...next, matches: [...s.matches, id] };
+            next = addMsg(next, id, { from: 'them', text: `Hey! Saw we’re both looking at the same dorms 👀`, at: Date.now() });
+          }
+          return next;
+        });
+        return isMatch;
+      },
+      sendMessage: (id, text) => setState((s) => addMsg(s, id, { from: 'me', text, at: Date.now() })),
+      sharePhone: (id) =>
+        setState((s) =>
+          s.me ? addMsg(s, id, { from: 'me', text: `My number: ${s.me.phone}`, at: Date.now(), kind: 'phone' }) : s,
+        ),
+      setPremium: (v) => setState((s) => ({ ...s, premium: v })),
+      boost: () => setState((s) => ({ ...s, boostedUntil: Date.now() + 24 * 3_600_000 })),
+      setModeOverride: (m) => setState((s) => ({ ...s, modeOverride: m })),
+      resetAll: () => setState(EMPTY),
+    };
+  }, [state, loaded]);
+
+  return <Ctx.Provider value={store}>{children}</Ctx.Provider>;
+}
+
+export function useStore(): Store {
+  const s = useContext(Ctx);
+  if (!s) throw new Error('useStore must be used inside StoreProvider');
+  return s;
+}
