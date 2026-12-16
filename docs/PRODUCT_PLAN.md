@@ -133,3 +133,18 @@ Pick 1–3 launch schools you or your friends are connected to, and fill in all 
 3. Seed each launch school by posting in its Class of 2031 pages, Reddit and TikTok.
 4. Turn on Roomie+ ($1.99/mo), $0.99 boosts and the affiliate checklist.
 5. Build Campus mode over the summer, before August move-in.
+
+
+---
+
+## 8. Build status (December 2026)
+
+From the growth and money plan, now in the app:
+1. **Growth at 3 high schools:** class counts, senior group chat invite, ambassadors, "We matched" story cards with invite links ✅
+2. **Free core, paid extras:** swiping, matching, chat and deadlines free; Roomie+ $1.99/mo; $0.99 boosts promoted in deadline weeks ✅
+3. **Dorm shopping checklist** with Amazon/Target affiliate links and a parent shopping page ✅
+4. **Deadline reminders** as phone notifications ✅
+6. **Campus mode revenue:** sponsored local deals, apartment leads, subleases, next-year apartment matching ✅
+7. **Selling to schools/private dorms:** partners page + `school_stats` database view for real launch numbers ✅
+
+Not changed on purpose: "see who liked you" (already part of Roomie+) and trust and safety (#5) were left out of this round.

@@ -12,11 +12,13 @@ export default function Matches({
   setOpenId,
   openPaywall,
   openShare,
+  openChecklist,
 }: {
   openId: string | null;
   setOpenId: (id: string | null) => void;
   openPaywall: () => void;
   openShare: (id: string) => void;
+  openChecklist: (id: string) => void;
 }) {
   const store = useStore();
   const me = store.me!;
@@ -25,7 +27,8 @@ export default function Matches({
     (p) => p.likesYou && inPool(me, p) && !store.swipes[p.id],
   );
 
-  if (openId) return <Chat id={openId} onBack={() => setOpenId(null)} onShare={() => openShare(openId)} />;
+  if (openId)
+    return <Chat id={openId} onBack={() => setOpenId(null)} onShare={() => openShare(openId)} onChecklist={() => openChecklist(openId)} />;
 
   return (
     <ScrollView contentContainerStyle={{ padding: 16 }}>
@@ -84,7 +87,7 @@ export default function Matches({
   );
 }
 
-function Chat({ id, onBack, onShare }: { id: string; onBack: () => void; onShare: () => void }) {
+function Chat({ id, onBack, onShare, onChecklist }: { id: string; onBack: () => void; onShare: () => void; onChecklist: () => void }) {
   const store = useStore();
   const p = store.profiles.find((x) => x.id === id)!;
   const msgs = store.messages[id] ?? [];
@@ -116,7 +119,10 @@ function Chat({ id, onBack, onShare }: { id: string; onBack: () => void; onShare
             <Text style={[T.sub, { color: C.gold }]}>@{p.instagram}</Text>
           </Pressable>
         )}
-        <Pressable onPress={onShare} style={{ padding: 6, marginLeft: 8 }} accessibilityLabel="Post our match">
+        <Pressable onPress={onChecklist} style={{ padding: 6, marginLeft: 8 }} accessibilityLabel="Who's bringing what">
+          <Text style={{ fontSize: 18 }}>🛒</Text>
+        </Pressable>
+        <Pressable onPress={onShare} style={{ padding: 6, marginLeft: 4 }} accessibilityLabel="Post our match">
           <Text style={{ fontSize: 18 }}>📸</Text>
         </Pressable>
         <Pressable onPress={() => setSafety(!safety)} style={{ padding: 6, marginLeft: 8 }} accessibilityLabel="Report or block">
@@ -144,6 +150,14 @@ function Chat({ id, onBack, onShare }: { id: string; onBack: () => void; onShare
       )}
 
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 14 }}>
+        {p.housing === 'dorm' && (store.checklists[id] === undefined || Object.keys(store.checklists[id]).length === 0) && (
+          <Pressable onPress={onChecklist}>
+            <Card style={{ borderColor: C.gold }}>
+              <Text style={T.h3}>🛒 Plan who’s bringing what</Text>
+              <Text style={T.sub}>Don’t end up with two mini fridges. Split the list with {p.name} and send yours to your parents.</Text>
+            </Card>
+          </Pressable>
+        )}
         {showProfile && <ProfileCard profile={p} score={compatibility(store.me!.answers, p.answers)} />}
         {msgs.map((m, i) => (
           <View

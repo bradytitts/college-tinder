@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Partner with ROOMIE · Reach incoming college students</title>
+<style>
+  :root { --bg:#0A0A0D; --card:#17151D; --line:#2E2A38; --text:#F5F3F7; --sub:#A39DAF; --purple:#8B3DFF; --gold:#F2C230; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; line-height:1.5; }
+  main { max-width: 760px; margin: 0 auto; padding: 36px 20px 56px; }
+  .logo { color: var(--gold); font-weight: 900; letter-spacing: 5px; font-size: 24px; }
+  h1 { font-size: 34px; line-height: 1.15; margin: 20px 0 10px; }
+  h1 span { color: var(--purple); }
+  .lead { color: var(--sub); font-size: 18px; margin: 0 0 30px; }
+  .grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px; }
+  .card h2 { font-size: 18px; margin: 6px 0 6px; }
+  .price { color: var(--gold); font-weight: 800; margin-bottom: 8px; }
+  .card p { color: var(--sub); margin: 0; font-size: 15px; }
+  .stats { margin-top: 30px; }
+  .stats td { padding: 8px 12px; border-bottom: 1px solid var(--line); }
+  .stats td:last-child { color: var(--gold); font-weight: 800; text-align: right; }
+  table { width: 100%; border-collapse: collapse; background: var(--card); border-radius: 16px; overflow: hidden; }
+  .cta { display:inline-block; background: var(--gold); color:#1A1400; padding: 14px 22px; border-radius: 14px; font-weight: 800; text-decoration:none; margin-top: 26px; }
+  small { color: var(--sub); }
+</style>
+</head>
+<body>
+<main>
+  <div class="logo">ROOMIE</div>
+  <h1>Reach students <span>the summer before</span> they move in</h1>
+  <p class="lead">ROOMIE is where high school seniors find their college or apartment roommates, then plan hangouts once they arrive. Launching with the Mandeville, Lakeshore and Fontainebleau classes of 2027.</p>
+
+  <div class="grid">
+    <div class="card">
+      <div>🍕</div><h2>Local businesses</h2>
+      <div class="price">$50–300 / month</div>
+      <p>A sponsored deal in Campus mode for new students near your campus: restaurants, gyms, salons, coffee shops.</p>
+    </div>
+    <div class="card">
+      <div>🏢</div><h2>Apartments & student housing</h2>
+      <div class="price">$25–100 per lead</div>
+      <p>Featured listing for students and roommate groups looking for next year’s apartment. You only pay when a student asks to be contacted.</p>
+    </div>
+    <div class="card">
+      <div>🎓</div><h2>Colleges & private dorms</h2>
+      <div class="price">Annual partnership</div>
+      <p>Better roommate matches, fewer room-change requests, and deadline reminders that get students to finish housing on time.</p>
+    </div>
+  </div>
+
+  <div class="stats">
+    <h2>Launch numbers</h2>
+    <!-- Fill these in from the school_stats view in app/supabase/schema.sql once real users sign up. -->
+    <table>
+      <tr><td>Seniors signed up (Mandeville, Lakeshore, Fontainebleau)</td><td>coming spring 2027</td></tr>
+      <tr><td>Share of seniors headed to LSU who used ROOMIE</td><td>coming spring 2027</td></tr>
+      <tr><td>Roommate matches made</td><td>coming spring 2027</td></tr>
+      <tr><td>Verified profiles</td><td>coming spring 2027</td></tr>
+    </table>
+    <p><small>Students are 17+. We never sell personal information; leads are only shared when a student taps “I’m interested” and agrees to be contacted.</small></p>
+  </div>
+
+  <!-- TODO: replace with a real contact address. -->
+  <a class="cta" href="mailto:partners@roomie.app?subject=Partnering%20with%20ROOMIE">Get in touch</a>
+</main>
+</body>
+</html>

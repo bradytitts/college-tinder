@@ -25,6 +25,12 @@ Swipe to find a roommate for a college dorm or a shared apartment, whether you'r
   2. Tap **Instagram** or **Snapchat**: your invite link (e.g. `roomie.app/i/BRADY27`) is copied, the share menu opens, and the app shows how to add the link (Instagram **Link sticker**, Snapchat **📎**)
   3. Friends tap the story → **landing page** (`landing/index.html`) → App Store / Google Play, or straight into the app if they have it (`roomie://invite/CODE`)
   4. Their sign-up shows "A friend invited you" with the code filled in, so the inviter gets credit
+- **Growth (win the 3 high schools first):** "Your class on ROOMIE" counts, a one-tap invite for your senior group chat, and a school ambassador sign-up
+- **Deadline-week boosts:** when a roommate deadline is 7 days away or less, the swipe screen offers a $0.99 boost
+- **⏰ Deadline reminders:** phone notifications 7, 3 and 1 day before each housing deadline (apartment seekers get lease-hunting reminders). Works in the phone app, not on the web.
+- **🛒 Who's bringing what:** a shared dorm checklist for matched roommates (mini fridge, TV, Twin XL sheets...) with Amazon and Target links that earn a commission, a "often not allowed in dorms" list, and **Send my list to my parents**, which opens a parent shopping page (`landing/list.html`)
+- **Campus mode money:** sponsored local deals, featured apartments with an "I'm interested" button (a paid lead, sent only with the student's OK), a sublease board, and "Find roommates for next year" for sophomore-year apartment hunting
+- **Partners page** (`landing/partners.html`) for local businesses, apartment complexes and colleges; the database has `school_stats` and `top_inviters` views for numbers like "80% of Mandeville seniors going to LSU used ROOMIE"
 - **Housing tab:** dorm students get their college's portal link, how roommate requests work, deadlines and countdown. Apartment seekers get a move-in countdown, search links, a shared-lease checklist and rental scam warnings.
 - **Roomie+ ($1.99/mo) and Boosts ($0.99):** purchases are simulated
 - **Automatic switch** to Campus mode (hangouts) two weeks before move-in
@@ -43,6 +49,8 @@ npx expo start --web
 ```
 
 ## Before launch
+- **Affiliate links:** join Amazon Associates and Target Partners (Impact) and put the real tracking IDs in `app/src/lib/affiliate.ts` and `landing/list.html` (`roomie-20` is a placeholder).
+- **Sponsors and listings** in Campus mode are samples (`app/src/data/local.ts`). Replace them with real paying businesses, and add a real contact email in `landing/partners.html`.
 - **Invite links:** buy a short domain (about $10–15/year), host the `landing/` folder on it (free on Netlify or Vercel; the rewrite files are included), set `INVITE_BASE_URL` in `app/src/lib/invite.ts`, and add the real App Store / Google Play links in `landing/index.html`. `roomie.app` is a placeholder.
 - **One-tap story posting (optional upgrade):** posting straight into an Instagram Story needs a free Meta developer app ID; Snapchat needs Snap Kit (Creative Kit) approval, which also lets the link attach to the snap automatically. Both need a development build (not Expo Go).
 - **Confirm the STPSB student email domain** (`HIGH_SCHOOL_EMAIL_DOMAINS` in `app/src/data/schools.ts`, currently a guess of `stpsb.org`). School districts often block outside emails and third-party sign-ins for students under 18, so school-email codes may not arrive. The ID check is the backup. Ask the district or a school counselor.

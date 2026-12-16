@@ -5,7 +5,9 @@ import { QUIZ } from '../data/quiz';
 import { getCollege, schoolDisplayName } from '../data/schools';
 import { compatibility, sharedDorms } from '../lib/compat';
 import { inPool, monthLabel } from '../lib/pool';
-import { termLabel } from '../lib/season';
+import { daysUntil, termLabel } from '../lib/season';
+import { PRICE_BOOST } from '../lib/store';
+import ClassCard from './Growth';
 import { useStore } from '../lib/store';
 import { Avatar, Button, C, Card, Chip, T } from '../ui';
 
@@ -39,6 +41,11 @@ export default function Swipe({
 
   const top = deck[0];
 
+  // Boosts sell best in deadline weeks: show a nudge when a deadline is ≤ 7 days away.
+  const college = isDorm && me.schoolId ? getCollege(me.schoolId) : undefined;
+  const soon = college?.deadlines.map((d) => ({ ...d, days: daysUntil(d.date) })).find((d) => d.days >= 0 && d.days <= 7);
+  const boosted = store.boostedUntil > Date.now();
+
   const act = (dir: 'like' | 'pass') => {
     if (!top) return;
     if (store.swipesLeft <= 0) return openPaywall();
@@ -59,6 +66,22 @@ export default function Swipe({
         <Text style={T.sub}>{store.premium ? 'Unlimited swipes' : `${store.swipesLeft} swipes left today`}</Text>
       </View>
 
+      {soon && college && (
+        <Card style={{ borderColor: C.gold, backgroundColor: C.raised }}>
+          <Text style={[T.h3, { color: C.gold }]}>
+            ⏰ {college.shortName}: {soon.label.toLowerCase()} {soon.days === 0 ? 'today' : soon.days === 1 ? 'tomorrow' : `in ${soon.days} days`}
+          </Text>
+          {boosted ? (
+            <Text style={[T.sub, { marginTop: 6, color: C.good }]}>🚀 Your boost is on: you’re shown first for 24 hours.</Text>
+          ) : (
+            <>
+              <Text style={[T.sub, { marginVertical: 6 }]}>Everyone’s locking in roommates this week. Get shown first for 24 hours.</Text>
+              <Button title={`🚀 Boost now · ${PRICE_BOOST}`} kind="gold" onPress={openPaywall} />
+            </>
+          )}
+        </Card>
+      )}
+
       {!top ? (
         <Card style={{ alignItems: 'center', paddingVertical: 40 }}>
           <Text style={{ fontSize: 40 }}>🎉</Text>
@@ -68,6 +91,9 @@ export default function Swipe({
             Invite friends from your school to grow the pool.
           </Text>
         </Card>
+      ) : null}
+      {!top ? (
+        <ClassCard />
       ) : (
         <ProfileCard profile={top.p} score={top.score} />
       )}

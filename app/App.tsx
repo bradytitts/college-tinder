@@ -1,7 +1,8 @@
 import { StatusBar } from 'expo-status-bar';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, SafeAreaView, Text, View } from 'react-native';
 import { moveInFor } from './src/lib/pool';
+import { scheduleReminders } from './src/lib/reminders';
 import { modeFor } from './src/lib/season';
 import { StoreProvider, useStore } from './src/lib/store';
 import Campus from './src/screens/Campus';
@@ -9,6 +10,7 @@ import Matches from './src/screens/Matches';
 import Me from './src/screens/Me';
 import Onboarding from './src/screens/Onboarding';
 import Paywall from './src/screens/Paywall';
+import Checklist from './src/screens/Checklist';
 import ShareCard from './src/screens/ShareCard';
 import School from './src/screens/School';
 import Swipe from './src/screens/Swipe';
@@ -24,6 +26,14 @@ function Main() {
   const [openChat, setOpenChat] = useState<string | null>(null);
   const [verifyOpen, setVerifyOpen] = useState(false);
   const [shareId, setShareId] = useState<string | null>(null);
+  const [checklistId, setChecklistId] = useState<string | null>(null);
+
+  // Keep deadline reminders in step with the profile (e.g. after switching to apartment hunting).
+  const { me, remindersOn, loaded } = store;
+  useEffect(() => {
+    if (loaded && me && remindersOn) scheduleReminders(me);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [me, loaded]);
 
   if (!store.loaded) {
     return (
@@ -70,7 +80,7 @@ function Main() {
           ) : (
             <Campus />
           ))}
-        {tab === 'matches' && <Matches openId={openChat} setOpenId={setOpenChat} openPaywall={openPaywall} openShare={setShareId} />}
+        {tab === 'matches' && <Matches openId={openChat} setOpenId={setOpenChat} openPaywall={openPaywall} openShare={setShareId} openChecklist={setChecklistId} />}
         {tab === 'school' && <School />}
         {tab === 'me' && <Me openPaywall={openPaywall} openVerify={() => setVerifyOpen(true)} />}
       </View>
@@ -85,6 +95,7 @@ function Main() {
       </View>
       <Paywall visible={paywall} onClose={() => setPaywall(false)} />
       <ShareCard matchId={shareId} onClose={() => setShareId(null)} />
+      <Checklist matchId={checklistId} onClose={() => setChecklistId(null)} />
       <StatusBar style="light" />
     </SafeAreaView>
   );

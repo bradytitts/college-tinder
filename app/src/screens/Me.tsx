@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { getCollege, schoolDisplayName } from '../data/schools';
 import { monthLabel, moveInFor } from '../lib/pool';
@@ -7,6 +7,8 @@ import { inviteLink } from '../lib/invite';
 import { PRICE_SUB, inviteCode, useStore } from '../lib/store';
 import { Avatar, Button, C, Card, Chip, T } from '../ui';
 import { BadgeRow } from './Swipe';
+import ClassCard from './Growth';
+import { cancelReminders, remindersFor, scheduleReminders } from '../lib/reminders';
 
 export default function Me({ openPaywall, openVerify }: { openPaywall: () => void; openVerify: () => void }) {
   const store = useStore();
@@ -19,6 +21,20 @@ export default function Me({ openPaywall, openVerify }: { openPaywall: () => voi
     : null;
 
   const setMode = (m: Mode | null) => store.setModeOverride(m);
+  const [reminderMsg, setReminderMsg] = useState('');
+  const upcoming = remindersFor(me).slice(0, 3);
+
+  const toggleReminders = async () => {
+    if (store.remindersOn) {
+      await cancelReminders();
+      store.setRemindersOn(false);
+      setReminderMsg('Reminders off.');
+      return;
+    }
+    store.setRemindersOn(true);
+    const res = await scheduleReminders(me);
+    setReminderMsg(res.error ?? `${res.count} reminders set ✓`);
+  };
 
   return (
     <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 30 }}>
@@ -51,6 +67,27 @@ export default function Me({ openPaywall, openVerify }: { openPaywall: () => voi
           <Button title="Verify now" kind="gold" onPress={openVerify} />
         </Card>
       )}
+
+      <Card>
+        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+          <Text style={[T.h3, { flex: 1 }]}>⏰ Deadline reminders</Text>
+          <Chip label={store.remindersOn ? 'On' : 'Off'} on={store.remindersOn} onPress={toggleReminders} />
+        </View>
+        <Text style={[T.sub, { marginBottom: 6 }]}>
+          {me.housing === 'dorm'
+            ? `We’ll notify you 7, 3 and 1 day before each ${schoolDisplayName(me)} housing deadline.`
+            : 'We’ll remind you when to start looking, tour, and sign a lease.'}
+        </Text>
+        {upcoming.map((r) => (
+          <Text key={r.at.toISOString() + r.title} style={T.sub}>
+            • {r.at.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}: {r.title}
+          </Text>
+        ))}
+        {upcoming.length === 0 && <Text style={T.sub}>No upcoming deadlines on file for your school yet.</Text>}
+        {!!reminderMsg && <Text style={[T.sub, { color: C.gold, marginTop: 6 }]}>{reminderMsg}</Text>}
+      </Card>
+
+      <ClassCard />
 
       <Card style={{ borderColor: C.gold }}>
         <Text style={T.h3}>Invite friends 💌</Text>

@@ -20,6 +20,8 @@ create table profiles (
   bio text not null default '',
   answers jsonb not null default '{}', -- lifestyle quiz
   instagram text,
+  referred_by text,                    -- invite code of the friend who brought them
+  ambassador boolean not null default false,
   phone_verified boolean not null default false,
   school_email_verified boolean not null default false,
   id_status text not null default 'none', -- 'none' | 'pending' | 'approved' | 'rejected'
@@ -129,3 +131,80 @@ create policy "own blocks" on blocks for all using (blocker = auth.uid());
 -- Verification flags must only be set by the server (after a code or a
 -- review), never by the app. Enforce this with a trigger or by moving the
 -- flags to a table users cannot write to.
+
+-- ---------------------------------------------------------------------------
+-- Dorm checklist: who's bringing what, shared by two matched roommates.
+create table checklist_claims (
+  match_id uuid references matches on delete cascade,
+  item_id text not null,
+  claimed_by uuid references profiles on delete cascade, -- null = skipped
+  skipped boolean not null default false,
+  updated_at timestamptz not null default now(),
+  primary key (match_id, item_id)
+);
+alter table checklist_claims enable row level security;
+create policy "roommates edit their checklist" on checklist_claims for all using (
+  exists (select 1 from matches m where m.id = match_id and auth.uid() in (m.user_a, m.user_b))
+);
+
+-- Campus mode revenue: sponsored deals, featured apartments and their leads.
+create table sponsors (
+  id bigint generated always as identity primary key,
+  kind text not null,                  -- 'deal' | 'apartment'
+  area text not null,                  -- e.g. 'Baton Rouge'
+  name text not null,
+  offer text not null,
+  code text,
+  contact_email text not null,         -- where leads are sent
+  monthly_price_cents int,             -- deals: $50–300/month
+  price_per_lead_cents int,            -- apartments: $25–100/lead
+  active boolean not null default true
+);
+alter table sponsors enable row level security;
+create policy "anyone signed in sees active sponsors" on sponsors for select using (active and auth.uid() is not null);
+
+create table leads (
+  id bigint generated always as identity primary key,
+  sponsor_id bigint references sponsors,
+  user_id uuid references profiles on delete cascade,
+  consented boolean not null,          -- student tapped "Yes, share"
+  created_at timestamptz not null default now()
+);
+alter table leads enable row level security;
+create policy "create own leads" on leads for insert with check (user_id = auth.uid() and consented);
+
+create table subleases (
+  id bigint generated always as identity primary key,
+  user_id uuid references profiles on delete cascade,
+  area text not null,
+  price int not null,
+  available_from text not null,        -- 'YYYY-MM'
+  note text not null,
+  created_at timestamptz not null default now()
+);
+alter table subleases enable row level security;
+create policy "read subleases" on subleases for select using (auth.uid() is not null);
+create policy "post own subleases" on subleases for all using (user_id = auth.uid());
+
+-- ---------------------------------------------------------------------------
+-- Numbers to pitch colleges and private dorms, e.g. "80% of Mandeville
+-- seniors going to LSU used ROOMIE". Compare signed_up against each high
+-- school's senior class size (ask the school or use public enrollment data).
+create view school_stats as
+select
+  p.high_school,
+  p.class_year,
+  coalesce(p.school_id, p.school_name, 'working') as headed_to,
+  count(*) as signed_up,
+  count(*) filter (where p.phone_verified and (p.school_email_verified or p.id_status = 'approved')) as verified,
+  count(distinct m.id) as matches,
+  count(*) filter (where p.referred_by is not null) as joined_from_invites
+from profiles p
+left join matches m on p.id in (m.user_a, m.user_b)
+group by 1, 2, 3;
+
+-- Which invite codes bring in the most people (ambassador rewards).
+create view top_inviters as
+select referred_by as invite_code, count(*) as friends_joined
+from profiles where referred_by is not null
+group by 1 order by 2 desc;

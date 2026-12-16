@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { Claim } from '../data/checklist';
 import { Badges, DEMO_PROFILES, Profile } from '../data/demoProfiles';
 import { Mode } from './season';
 
@@ -35,7 +36,14 @@ type State = {
   verification: Verification;
   blocked: string[];
   reports: { id: string; reason: string; at: number }[];
+  checklists: Record<string, Record<string, Claim>>; // matchId -> itemId -> who brings it
+  remindersOn: boolean;
+  leads: { listingId: string; at: number }[]; // apartment "I'm interested" requests
+  subleases: Sublease[];
+  ambassador: boolean;
 };
+
+export type Sublease = { id: string; area: string; price: number; from: string; note: string; mine: boolean };
 
 const EMPTY: State = {
   me: null,
@@ -50,9 +58,17 @@ const EMPTY: State = {
   verification: { phone: false, schoolEmail: '', school: false, id: 'none' },
   blocked: [],
   reports: [],
+  checklists: {},
+  remindersOn: false,
+  leads: [],
+  subleases: [
+    { id: 's1', area: 'Baton Rouge', price: 600, from: '2028-01', note: 'Spring semester, 1 bed in a 4-bed, furnished (sample)', mine: false },
+    { id: 's2', area: 'Hammond', price: 500, from: '2028-05', note: 'Summer sublease near campus (sample)', mine: false },
+  ],
+  ambassador: false,
 };
 
-const KEY = 'roomie-state-v2';
+const KEY = 'roomie-state-v3';
 const today = () => new Date().toISOString().slice(0, 10);
 
 type Store = State & {
@@ -66,6 +82,12 @@ type Store = State & {
   submitId: () => void;
   approveIdDemo: () => void;
   blockAndReport: (id: string, reason: string | null) => void;
+  setClaim: (matchId: string, itemId: string, claim: Claim) => void;
+  setRemindersOn: (v: boolean) => void;
+  addLead: (listingId: string) => void;
+  addSublease: (s: Omit<Sublease, 'id' | 'mine'>) => void;
+  setAmbassador: (v: boolean) => void;
+  planNextYear: (area: string) => void;
   saveProfile: (p: MyProfile) => void;
   swipe: (id: string, dir: 'like' | 'pass') => boolean; // returns true on a new match
   sendMessage: (id: string, text: string) => void;
@@ -118,6 +140,27 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       verifySchoolEmail: (email) => setV({ schoolEmail: email, school: true }),
       submitId: () => setV({ id: 'pending' }),
       approveIdDemo: () => setV({ id: 'approved' }),
+      setClaim: (matchId, itemId, claim) =>
+        setState((s) => ({
+          ...s,
+          checklists: { ...s.checklists, [matchId]: { ...(s.checklists[matchId] ?? {}), [itemId]: claim } },
+        })),
+      setRemindersOn: (v) => setState((s) => ({ ...s, remindersOn: v })),
+      addLead: (listingId) => setState((s) => ({ ...s, leads: [...s.leads, { listingId, at: Date.now() }] })),
+      addSublease: (x) =>
+        setState((s) => ({ ...s, subleases: [{ ...x, id: `s${Date.now()}`, mine: true }, ...s.subleases] })),
+      setAmbassador: (v) => setState((s) => ({ ...s, ambassador: v })),
+      // Sophomore-year housing season: look for apartment roommates for next fall.
+      planNextYear: (area) =>
+        setState((s) => {
+          if (!s.me) return s;
+          const y = new Date().getFullYear() + (new Date().getMonth() >= 7 ? 1 : 0);
+          return {
+            ...s,
+            me: { ...s.me, housing: 'apartment', area, budget: s.me.budget ?? 700, moveIn: `${y}-08`, term: undefined, dorms: [] },
+            modeOverride: 'housing',
+          };
+        }),
       blockAndReport: (id, reason) =>
         setState((s) => ({
           ...s,
