@@ -17,7 +17,8 @@ everyone. Stripe then deposits the money in your bank account.
 | Amazon / Target | Commission on dorm checklist buys | Their affiliate programs | `app/src/lib/affiliate.ts` |
 
 **Costs:** Vercel hosting is free (Hobby plan). Stripe has no monthly fee; it
-takes **2.9% + 30¢** per US card payment. So Roomie+ $1.99 → about **$1.63** to
+takes **2.9% + 30¢** per US card payment, plus **0.7%** on subscriptions (Stripe Billing,
+pay-as-you-go; no plan to buy). So Roomie+ $1.99 → about **$1.62** to
 you, and a $0.99 boost → about **$0.66**.
 
 ---
@@ -36,7 +37,8 @@ Every time code is pushed to GitHub, Vercel rebuilds the site.
 
 ## Step 2. Set up Stripe
 
-1. Sign up at **stripe.com**. Fill in the business
+1. Sign up at **stripe.com**. There's no version or plan to pick: a regular free account works. If sign-up asks
+   what you'll use, choose **Payments** and **Billing / subscriptions** (not Connect). Fill in the business
    details (an individual / sole proprietor is fine), the bank account, and set the
    statement name to **ROOMIE** so charges are recognizable.
 2. Stay in **Test mode** (toggle at the top) for now.
