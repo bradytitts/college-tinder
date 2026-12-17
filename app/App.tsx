@@ -1,7 +1,7 @@
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, SafeAreaView, Text, View } from 'react-native';
-import { hasPlus, initPayments } from './src/lib/payments';
+import { handleCheckoutReturn, hasPlus } from './src/lib/payments';
 import { moveInFor } from './src/lib/pool';
 import { scheduleReminders } from './src/lib/reminders';
 import { modeFor } from './src/lib/season';
@@ -11,6 +11,7 @@ import Matches from './src/screens/Matches';
 import Me from './src/screens/Me';
 import Onboarding from './src/screens/Onboarding';
 import Paywall from './src/screens/Paywall';
+import { InstallGate } from './src/screens/InstallPrompt';
 import Checklist from './src/screens/Checklist';
 import ShareCard from './src/screens/ShareCard';
 import School from './src/screens/School';
@@ -36,12 +37,26 @@ function Main() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [me, loaded]);
 
-  // Real payments: connect to the store once, then trust the store's answer
-  // about Roomie+ (so a cancelled or refunded subscription turns off).
+  // Payments (Stripe): when checkout sends the student back, confirm it and
+  // turn on what they bought. Then ask Stripe whether Roomie+ is still active,
+  // so a cancelled subscription turns off.
+  const [paidNote, setPaidNote] = useState('');
   useEffect(() => {
     if (!loaded) return;
-    initPayments();
-    hasPlus().then((has) => { if (has !== null && has !== store.premium) store.setPremium(has); });
+    (async () => {
+      const r = await handleCheckoutReturn();
+      if (r && 'item' in r) {
+        if (r.item === 'plus') store.setPremium(true); else store.boost();
+        setPaidNote(r.item === 'plus' ? 'Payment received. Roomie+ is on ⭐' : 'Payment received. Your boost is on 🚀');
+        setTimeout(() => setPaidNote(''), 5000);
+        if (r.item === 'plus') return;
+      } else if (r && 'cancelled' in r) {
+        setPaidNote('Checkout cancelled. You were not charged.');
+        setTimeout(() => setPaidNote(''), 4000);
+      }
+      const has = await hasPlus();
+      if (has !== null && has !== store.premium) store.setPremium(has);
+    })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loaded]);
 
@@ -103,6 +118,11 @@ function Main() {
           </Pressable>
         ))}
       </View>
+      {paidNote ? (
+        <View style={{ position: 'absolute', top: 54, left: 16, right: 16, backgroundColor: C.raised, borderColor: C.gold, borderWidth: 1, borderRadius: 14, padding: 12 }}>
+          <Text style={{ color: C.text, fontWeight: '700', textAlign: 'center' }}>{paidNote}</Text>
+        </View>
+      ) : null}
       <Paywall visible={paywall} onClose={() => setPaywall(false)} />
       <ShareCard matchId={shareId} onClose={() => setShareId(null)} />
       <Checklist matchId={checklistId} onClose={() => setChecklistId(null)} />
@@ -115,6 +135,7 @@ export default function App() {
   return (
     <StoreProvider>
       <Main />
+      <InstallGate />
     </StoreProvider>
   );
 }

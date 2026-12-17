@@ -1,118 +1,121 @@
 import { Platform } from 'react-native';
-import Purchases, { PRODUCT_CATEGORY, PurchasesPackage, PurchasesStoreProduct } from 'react-native-purchases';
 
-// How ROOMIE takes money from students (Roomie+ and boosts).
+// How ROOMIE takes money from students: Stripe Checkout, on the web.
 //
-// Apple and Google require in-app purchases for digital perks like these, so
-// the money flows: student -> App Store / Google Play -> your bank account.
-// RevenueCat (free under $2.5k/month in revenue) sits in the middle so one
-// piece of code works on both stores and tells the app who has Roomie+.
+// Tapping "Get Roomie+" or "Boost me" opens Stripe's secure checkout page,
+// which shows Apple Pay on iPhone/Safari, Google Pay on Android/Chrome, and
+// card entry for everyone. Stripe deposits the money in your bank account.
+// No App Store or Google Play account needed.
 //
-// Setup steps are in docs/GETTING_PAID.md. Until the keys below are set, the
-// app runs in demo mode: buttons work, nobody is charged.
+// The server side is in /api (runs on Vercel). Until the Stripe keys are set
+// there, /api/config says live: false and the app stays in demo mode (buttons
+// work, nobody is charged). Setup: docs/GETTING_PAID.md
 
-const IOS_KEY = process.env.EXPO_PUBLIC_REVENUECAT_IOS_KEY ?? '';
-const ANDROID_KEY = process.env.EXPO_PUBLIC_REVENUECAT_ANDROID_KEY ?? '';
+export type Item = 'plus' | 'boost';
 
-/** The entitlement ID you create in RevenueCat for Roomie+. */
-export const ENTITLEMENT = 'plus';
-/** Product IDs to create in App Store Connect and Google Play Console. */
-export const PRODUCT_PLUS_MONTHLY = 'roomie_plus_monthly';
-export const PRODUCT_BOOST = 'roomie_boost_24h';
+const CUSTOMER_KEY = 'roomie-stripe-customer';
+const USED_KEY = 'roomie-stripe-sessions';
 
-const key = Platform.OS === 'ios' ? IOS_KEY : Platform.OS === 'android' ? ANDROID_KEY : '';
+const web = Platform.OS === 'web' && typeof window !== 'undefined';
 
-/** True when real payments are switched on for this build. */
-export const paymentsLive = key.length > 0;
-
-let configured = false;
-
-export function initPayments(userId?: string) {
-  if (!paymentsLive || configured) return;
-  Purchases.configure({ apiKey: key, appUserID: userId });
-  configured = true;
+function get(key: string): string | null {
+  try { return web ? localStorage.getItem(key) : null; } catch { return null; }
+}
+function set(key: string, value: string) {
+  try { if (web) localStorage.setItem(key, value); } catch {}
 }
 
-export type BuyResult =
-  | { ok: true; demo: boolean }
-  | { ok: false; cancelled: boolean; message?: string };
+export const stripeCustomer = () => get(CUSTOMER_KEY);
 
-function fail(e: unknown): BuyResult {
-  const err = e as { userCancelled?: boolean; message?: string };
-  if (err?.userCancelled) return { ok: false, cancelled: true };
-  return { ok: false, cancelled: false, message: err?.message ?? 'Purchase failed. You were not charged.' };
+let liveCache: Promise<boolean> | null = null;
+/** Are real payments switched on? (false on a phone build or local dev) */
+export function paymentsLive(): Promise<boolean> {
+  if (!web) return Promise.resolve(false);
+  if (!liveCache) {
+    liveCache = fetch('/api/config')
+      .then((r) => (r.ok ? r.json() : { live: false }))
+      .then((j) => !!j.live)
+      .catch(() => false);
+  }
+  return liveCache;
 }
 
-/** Real price strings from the store, e.g. "$1.99". Falls back to null in demo mode. */
-export async function storePrices(): Promise<{ plus: string | null; boost: string | null }> {
-  if (!paymentsLive) return { plus: null, boost: null };
+export type BuyResult = { demo: true } | { redirecting: true } | { error: string };
+
+/** Starts checkout. In demo mode returns { demo: true } and the caller grants the item. */
+export async function startCheckout(item: Item): Promise<BuyResult> {
+  if (!(await paymentsLive())) return { demo: true };
   try {
-    const [plus, boost] = await Promise.all([findPlusPackage(), findBoost()]);
-    return { plus: plus?.product.priceString ?? null, boost: boost?.priceString ?? null };
+    const r = await fetch('/api/checkout', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ item, customer: stripeCustomer() }),
+    });
+    const j = await r.json();
+    if (!r.ok || !j.url) return { error: j.error ?? 'Checkout is not available right now. You were not charged.' };
+    window.location.assign(j.url);
+    return { redirecting: true };
   } catch {
-    return { plus: null, boost: null };
+    return { error: 'No connection. You were not charged.' };
   }
 }
 
-async function findPlusPackage(): Promise<PurchasesPackage | null> {
-  const offerings = await Purchases.getOfferings();
-  const pkgs = offerings.current?.availablePackages ?? [];
-  return pkgs.find((p) => p.product.identifier.startsWith(PRODUCT_PLUS_MONTHLY)) ?? pkgs[0] ?? null;
-}
+/**
+ * Run once when the app opens. If Stripe just sent the student back
+ * (?paid=cs_...), confirms the payment with the server and returns what was
+ * bought. Each payment is only counted once.
+ */
+export async function handleCheckoutReturn(): Promise<{ item: Item } | { cancelled: true } | null> {
+  if (!web) return null;
+  const url = new URL(window.location.href);
+  const paid = url.searchParams.get('paid');
+  if (!paid) return null;
+  url.searchParams.delete('paid');
+  window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+  if (paid === 'cancel') return { cancelled: true };
 
-async function findBoost(): Promise<PurchasesStoreProduct | null> {
-  const [p] = await Purchases.getProducts([PRODUCT_BOOST], PRODUCT_CATEGORY.NON_SUBSCRIPTION);
-  return p ?? null;
-}
-
-export async function buyPlus(): Promise<BuyResult> {
-  if (!paymentsLive) return { ok: true, demo: true };
+  const used: string[] = JSON.parse(get(USED_KEY) ?? '[]');
+  if (used.includes(paid)) return null;
   try {
-    const pkg = await findPlusPackage();
-    if (!pkg) return { ok: false, cancelled: false, message: 'Roomie+ is not available right now.' };
-    const { customerInfo } = await Purchases.purchasePackage(pkg);
-    if (customerInfo.entitlements.active[ENTITLEMENT]) return { ok: true, demo: false };
-    return { ok: false, cancelled: false, message: 'Payment went through but Roomie+ did not turn on. Tap Restore.' };
-  } catch (e) {
-    return fail(e);
+    const r = await fetch(`/api/verify?session_id=${encodeURIComponent(paid)}`);
+    const j = await r.json();
+    if (!r.ok || !j.paid) return null;
+    if (j.customer) set(CUSTOMER_KEY, j.customer);
+    set(USED_KEY, JSON.stringify([...used, paid].slice(-50)));
+    return j.item === 'plus' || j.item === 'boost' ? { item: j.item } : null;
+  } catch {
+    return null;
   }
 }
 
-export async function buyBoost(): Promise<BuyResult> {
-  if (!paymentsLive) return { ok: true, demo: true };
-  try {
-    const product = await findBoost();
-    if (!product) return { ok: false, cancelled: false, message: 'Boosts are not available right now.' };
-    await Purchases.purchaseStoreProduct(product);
-    return { ok: true, demo: false };
-  } catch (e) {
-    return fail(e);
-  }
-}
-
-/** Re-checks the store. Returns whether this person currently has Roomie+. */
+/** Does this person have an active Roomie+ subscription? null = unknown (demo, offline). */
 export async function hasPlus(): Promise<boolean | null> {
-  if (!paymentsLive) return null;
+  const customer = stripeCustomer();
+  if (!customer || !(await paymentsLive())) return null;
   try {
-    const info = await Purchases.getCustomerInfo();
-    return !!info.entitlements.active[ENTITLEMENT];
+    const r = await fetch(`/api/status?customer=${encodeURIComponent(customer)}`);
+    if (!r.ok) return null;
+    return !!(await r.json()).plus;
   } catch {
     return null;
   }
 }
 
-export async function restore(): Promise<boolean | null> {
-  if (!paymentsLive) return null;
+/** Opens Stripe's page to update the card or cancel. */
+export async function manageSubscription(): Promise<string | null> {
+  const customer = stripeCustomer();
+  if (!customer) return 'No subscription found on this device.';
   try {
-    const info = await Purchases.restorePurchases();
-    return !!info.entitlements.active[ENTITLEMENT];
-  } catch {
+    const r = await fetch('/api/portal', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ customer }),
+    });
+    const j = await r.json();
+    if (!r.ok || !j.url) return j.error ?? 'Could not open billing. Try again.';
+    window.location.assign(j.url);
     return null;
+  } catch {
+    return 'No connection.';
   }
 }
-
-/** Where students cancel (Apple and Google handle cancelling, not us). */
-export const MANAGE_SUBSCRIPTION_URL =
-  Platform.OS === 'ios'
-    ? 'https://apps.apple.com/account/subscriptions'
-    : 'https://play.google.com/store/account/subscriptions';

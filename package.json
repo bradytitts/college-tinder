@@ -1,0 +1,10 @@
+{
+  "name": "roomie-site",
+  "private": true,
+  "type": "module",
+  "description": "Hosting for the ROOMIE web app and its payment functions (api/). The app itself is in app/.",
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "stripe": "^23.3.0"
+  }
+}

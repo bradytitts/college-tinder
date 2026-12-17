@@ -20,4 +20,4 @@ export const LISTINGS: Listing[] = [
   { id: 'apt2', area: '*', name: 'Sample Lofts', beds: '1–3 bedrooms', price: 'From $725/person', perks: 'Individual leases · Study rooms' },
 ];
 
-export const BUSINESS_PAGE = 'partners.html'; // in landing/, for businesses, property managers and schools
+export const BUSINESS_PAGE = 'partners.html'; // app/public/partners.html, for businesses, property managers and schools

@@ -123,7 +123,7 @@ Pick 1–3 launch schools you or your friends are connected to, and fill in all 
 ## 6. Suggested tech stack
 - **Expo (React Native)**: one codebase for iOS and Android
 - **Supabase**: auth (email/phone), Postgres (users, schools, dorms, swipes, matches), realtime chat, storage for photos
-- **RevenueCat**: in-app purchases (Roomie+ subscription, boosts)
+- **Stripe Checkout**: Roomie+ subscription and boosts on the web app (Apple Pay, Google Pay, cards); no App Store needed
 - **Expo push notifications** for deadline reminders
 - Moderation: photo review queue, report/block, rate limits on new accounts
 

@@ -8,6 +8,7 @@ import { PRICE_SUB, inviteCode, useStore } from '../lib/store';
 import { Avatar, Button, C, Card, Chip, T } from '../ui';
 import { BadgeRow } from './Swipe';
 import ClassCard from './Growth';
+import { canInstall, openInstallGuide } from './InstallPrompt';
 import { cancelReminders, remindersFor, scheduleReminders } from '../lib/reminders';
 
 export default function Me({ openPaywall, openVerify }: { openPaywall: () => void; openVerify: () => void }) {
@@ -65,6 +66,14 @@ export default function Me({ openPaywall, openVerify }: { openPaywall: () => voi
           <Text style={[T.h3, { color: C.gold }]}>Get your ✓ Verified badge</Text>
           <Text style={[T.sub, { marginVertical: 6 }]}>Confirm your school email or do an ID check. Verified profiles are shown first.</Text>
           <Button title="Verify now" kind="gold" onPress={openVerify} />
+        </Card>
+      )}
+
+      {canInstall() && (
+        <Card>
+          <Text style={T.h3}>📲 Put ROOMIE on your Home Screen</Text>
+          <Text style={[T.sub, { marginVertical: 6 }]}>Opens full screen like a normal app, one tap away.</Text>
+          <Button title="Show me how" kind="ghost" onPress={openInstallGuide} />
         </Card>
       )}
 

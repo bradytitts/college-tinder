@@ -1,36 +1,41 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Linking, Modal, ScrollView, Text, View } from 'react-native';
-import { BuyResult, buyBoost, buyPlus, MANAGE_SUBSCRIPTION_URL, paymentsLive, restore, storePrices } from '../lib/payments';
+import { ActivityIndicator, Modal, ScrollView, Text, View } from 'react-native';
+import { Item, manageSubscription, paymentsLive, startCheckout, stripeCustomer } from '../lib/payments';
 import { FREE_SWIPES_PER_DAY, PRICE_BOOST, PRICE_SUB, useStore } from '../lib/store';
 import { Button, C, Card, T } from '../ui';
 
-// Real in-app purchases through RevenueCat when keys are set (see
-// src/lib/payments.ts and docs/GETTING_PAID.md); demo mode otherwise.
+// Real payments go through Stripe Checkout (Apple Pay, Google Pay, cards) once
+// the Stripe keys are set on the server. Demo mode otherwise. See
+// src/lib/payments.ts and docs/GETTING_PAID.md.
 export default function Paywall({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const store = useStore();
-  const [busy, setBusy] = useState<'plus' | 'boost' | 'restore' | null>(null);
+  const [busy, setBusy] = useState<Item | 'manage' | null>(null);
   const [msg, setMsg] = useState('');
-  const [prices, setPrices] = useState<{ plus: string | null; boost: string | null }>({ plus: null, boost: null });
+  const [live, setLive] = useState(false);
   useEffect(() => {
-    if (visible) { setMsg(''); storePrices().then(setPrices); }
+    if (visible) { setMsg(''); setBusy(null); paymentsLive().then(setLive); }
   }, [visible]);
-  const subPrice = prices.plus ? `${prices.plus}/month` : PRICE_SUB;
-  const boostPrice = prices.boost ?? PRICE_BOOST;
 
-  const run = async (kind: 'plus' | 'boost', buy: () => Promise<BuyResult>, grant: () => void) => {
-    setBusy(kind); setMsg('');
-    const r = await buy();
-    setBusy(null);
-    if (r.ok) { grant(); onClose(); }
-    else if (!r.cancelled) setMsg(r.message ?? 'Something went wrong. You were not charged.');
+  const buy = async (item: Item) => {
+    if (busy) return;
+    setBusy(item); setMsg('');
+    const r = await startCheckout(item);
+    if ('demo' in r) {
+      setBusy(null);
+      if (item === 'plus') store.setPremium(true); else store.boost();
+      onClose();
+    } else if ('error' in r) {
+      setBusy(null);
+      setMsg(r.error);
+    }
+    // 'redirecting': the page is moving to Stripe; keep the spinner.
   };
-  const onRestore = async () => {
-    setBusy('restore');
-    const has = await restore();
-    setBusy(null);
-    if (has) { store.setPremium(true); setMsg('Roomie+ restored ✓'); }
-    else setMsg('No Roomie+ purchase found on this account.');
+  const manage = async () => {
+    setBusy('manage');
+    const err = await manageSubscription();
+    if (err) { setBusy(null); setMsg(err); }
   };
+
   const perks = [
     ['👀', 'See who already liked you'],
     ['♾️', `Unlimited swipes (free: ${FREE_SWIPES_PER_DAY}/day)`],
@@ -51,34 +56,47 @@ export default function Paywall({ visible, onClose }: { visible: boolean; onClos
           ))}
         </Card>
         {store.premium ? (
-          <Text style={[T.h3, { color: C.good, textAlign: 'center', marginBottom: 14 }]}>You have Roomie+ ✓</Text>
+          <>
+            <Text style={[T.h3, { color: C.good, textAlign: 'center', marginBottom: 8 }]}>You have Roomie+ ✓</Text>
+            {live && stripeCustomer() ? (
+              <Text style={[T.sub, { textAlign: 'center', marginBottom: 14, textDecorationLine: 'underline' }]} onPress={manage}>
+                Update card or cancel
+              </Text>
+            ) : null}
+          </>
         ) : (
-          <Button title={busy === 'plus' ? 'Opening checkout…' : `Get Roomie+ · ${subPrice}`} kind="gold" onPress={() => !busy && run('plus', buyPlus, () => store.setPremium(true))} style={{ marginBottom: 10 }} />
+          <Button
+            title={busy === 'plus' ? 'Opening secure checkout…' : `Get Roomie+ · ${PRICE_SUB}`}
+            kind="gold"
+            onPress={() => buy('plus')}
+            style={{ marginBottom: 10 }}
+          />
         )}
         <Card>
-          <Text style={T.h3}>🚀 Boost · {boostPrice}</Text>
+          <Text style={T.h3}>🚀 Boost · {PRICE_BOOST}</Text>
           <Text style={[T.sub, { marginVertical: 6 }]}>Show your profile first to everyone at your school for 24 hours. Great right before a roommate deadline.</Text>
           {store.boostedUntil > Date.now() ? (
             <Text style={{ color: C.good, fontWeight: '700' }}>Boost active ✓</Text>
           ) : (
-            <Button title={busy === 'boost' ? 'Opening checkout…' : `Boost me · ${boostPrice}`} kind="ghost" onPress={() => !busy && run('boost', buyBoost, store.boost)} />
+            <Button title={busy === 'boost' ? 'Opening secure checkout…' : `Boost me · ${PRICE_BOOST}`} kind="ghost" onPress={() => buy('boost')} />
           )}
         </Card>
         {busy ? <ActivityIndicator color={C.gold} style={{ marginBottom: 10 }} /> : null}
-        {msg ? <Text style={[T.body, { textAlign: 'center', color: C.warn, marginBottom: 12 }]}>{msg}</Text> : null}
-        {paymentsLive ? (
-          <>
-            <Text style={[T.sub, { textAlign: 'center', marginBottom: 10 }]}>
-              Paid through your App Store or Google Play account. Roomie+ renews monthly until you cancel in your store settings.
-            </Text>
-            <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 18, marginBottom: 14 }}>
-              <Text style={{ color: C.sub, textDecorationLine: 'underline' }} onPress={() => !busy && onRestore()}>Restore purchases</Text>
-              <Text style={{ color: C.sub, textDecorationLine: 'underline' }} onPress={() => Linking.openURL(MANAGE_SUBSCRIPTION_URL)}>Manage / cancel</Text>
-            </View>
-          </>
-        ) : (
-          <Text style={[T.sub, { textAlign: 'center', marginBottom: 14 }]}>Demo mode: purchases are simulated and free.</Text>
-        )}
+        {msg ? <Text style={[T.body, { textAlign: 'center', color: C.bad, marginBottom: 12 }]}>{msg}</Text> : null}
+        <View style={{ alignItems: 'center', marginBottom: 14 }}>
+          <View style={{ flexDirection: 'row', gap: 6, marginBottom: 6 }}>
+            {['Apple Pay', 'Google Pay', 'Card'].map((m) => (
+              <View key={m} style={{ borderWidth: 1, borderColor: C.line, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 }}>
+                <Text style={{ color: C.text, fontSize: 12, fontWeight: '700' }}>{m}</Text>
+              </View>
+            ))}
+          </View>
+          <Text style={[T.sub, { textAlign: 'center' }]}>
+            {live
+              ? 'Secure checkout by Stripe. ROOMIE never sees your card number. Roomie+ renews monthly until you cancel.'
+              : 'Demo mode: purchases are simulated and free.'}
+          </Text>
+        </View>
         <Button title="Not now" kind="ghost" onPress={onClose} />
       </ScrollView>
     </Modal>
