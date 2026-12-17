@@ -7,19 +7,13 @@ app.
 
 Money comes in through **Stripe**. Stripe's checkout page shows **Apple Pay**
 on iPhones, **Google Pay** on Android, and a normal **card form** for
-everyone. Stripe then deposits the money in a bank account.
+everyone. Stripe then deposits the money in your bank account.
 
 | Money from | What | How they pay | Code |
 |---|---|---|---|
 | Students | Roomie+ $1.99/month, Boost $0.99 | In the app → Stripe Checkout | `api/`, `app/src/lib/payments.ts` |
 | Businesses, apartments | Deals, leads, featured listings | Partners page → Stripe Payment Links | `app/public/partners.html` |
 | Amazon / Target | Commission on dorm checklist buys | Their affiliate programs | `app/src/lib/affiliate.ts` |
-
-> **Under 18?** Stripe lets people 13–17 run an account, but a **parent or
-> guardian has to be the account owner**. They enter their own name, birthday
-> and last 4 of their SSN, and the payouts go to a bank account they choose.
-> That's the normal setup for teen founders. Ask an accountant how to handle
-> taxes on it.
 
 **Costs:** Vercel hosting is free (Hobby plan). Stripe has no monthly fee; it
 takes **2.9% + 30¢** per US card payment. So Roomie+ $1.99 → about **$1.63** to
@@ -29,7 +23,7 @@ you, and a $0.99 boost → about **$0.66**.
 
 ## Step 1. Put the app online (Vercel, free, about 10 minutes)
 
-1. Go to **vercel.com** and sign up with GitHub (a parent's account if you're under 18).
+1. Go to **vercel.com** and sign up with GitHub.
 2. **Add New → Project**, and pick the `college-tinder` repo.
 3. Leave the settings alone (the repo's `vercel.json` handles the build) and press **Deploy**.
 4. You get an address like `college-tinder.vercel.app`. Open it on your phone:
@@ -41,7 +35,7 @@ Every time code is pushed to GitHub, Vercel rebuilds the site.
 
 ## Step 2. Set up Stripe
 
-1. Sign up at **stripe.com** (parent as account owner if you're under 18). Fill in the business
+1. Sign up at **stripe.com**. Fill in the business
    details (an individual / sole proprietor is fine), the bank account, and set the
    statement name to **ROOMIE** so charges are recognizable.
 2. Stay in **Test mode** (toggle at the top) for now.
@@ -132,7 +126,7 @@ The partners page (`/partners.html` on your site) lists five plans. Each needs a
 ## Checklist
 
 - [ ] Vercel project deployed, Home Screen popup shows on a phone
-- [ ] Stripe account (parent as owner if under 18), bank account added
+- [ ] Stripe account with your bank account added
 - [ ] Roomie+ and Boost products; Apple Pay + Google Pay on; customer portal saved
 - [ ] 3 environment variables in Vercel; test purchase with 4242 card works
 - [ ] Payments activated, live keys and live price IDs swapped in
