@@ -20,14 +20,18 @@ Implications for the product:
 ## 1. Name check (PacketReady)
 
 - A web search found **no company or product called "PacketReady" or "Packet Ready"**. Results were only unrelated networking code identifiers.
-- **Not yet checked:** whether `packetready.com` is registered (RDAP) and the USPTO trademark database. This environment's network blocks both hosts. I've asked for access (see the end of this file) and will report back.
+- **`packetready.com` is taken.** RDAP shows it was registered 2025-12-29 via Name.com, with nameservers on **Vercel DNS**, so someone is likely running a site on it. It **expires 2026-12-29**. If it isn't yours, treat the name as unavailable: a live product on the exact-match .com is a real confusion and trademark risk. If it **is** yours, renew it before Dec 29.
+- **USPTO trademark search** could not be scripted (the public search UI has no usable API from here). Do it in a browser at tmsearch.uspto.gov, or have your lawyer run a clearance search, before you spend money on branding.
 - **Competitor to know about:** CivicPlus, the largest local-government website vendor, sells **DocAccess** (document remediation). Many districts already use CivicPlus sites. That's a threat, and also a reason to make the partner kit target *other* website vendors.
-- Five backup names in case PacketReady is taken (also not yet domain- or trademark-checked):
-  1. **ClerkReady**: speaks directly to the buyer. Check for confusion with ClerkBase, an existing agenda product.
-  2. **AccessPacket**: plain and descriptive. Descriptive names are weaker trademarks.
-  3. **OpenPacket**: "open meetings" connotation. There's an old network-trace project with this name (low conflict risk).
-  4. **PlainPacket**: suggests plain-language, readable documents.
-  5. **Boardwise Access**: broader in case we expand beyond packets.
+- Five alternatives (.com status checked via Verisign RDAP on 2026-12-17; no trademark search yet):
+
+| Name | .com | Notes |
+|---|---|---|
+| **AccessPacket** | **available** | Plain and descriptive. Descriptive marks are weaker but easy to understand. |
+| **Boardwise Access** (boardwiseaccess.com) | **available** | More distinctive; also covers non-packet documents. |
+| **GetPacketReady** (getpacketready.com) | **available** | Keeps the name, but the conflict with the live packetready.com remains. Not recommended unless packetready.com is yours. |
+| ClerkReady | taken | Also close to ClerkBase (existing agenda product). |
+| OpenPacket / PlainPacket | taken | |
 
 ## 2. Stack choices
 
@@ -113,7 +117,7 @@ Phase 2+: GitHub (have), Vercel, Supabase, Cloudflare (DNS + R2), Fly.io, Stripe
 ## 7. Open decisions for you
 
 1. Approve this plan (or change it).
-2. Name: keep PacketReady pending the domain/trademark check, or prefer an alternative?
+2. Name: is packetready.com yours? If not, pick one (my pick: **AccessPacket** or **Boardwise Access**), then run a USPTO search.
 3. Phase 0 budget: OK to spend up to ~$120 of Claude API, and to sign up for free trials of PDFix / Apryse / Adobe PDF Services?
 4. Default LLM: start Phase 0 with Opus 5.5 and also benchmark Sonnet 5.5 and Haiku 5.5?
 5. Keep building in `college-tinder`, or create a new private repo?
