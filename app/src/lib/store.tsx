@@ -3,7 +3,7 @@ import React, { createContext, useContext, useEffect, useMemo, useState } from '
 import { Agreement } from '../data/agreement';
 import { Claim } from '../data/checklist';
 import { OpenGroup } from '../data/groups';
-import { Badges, DEMO_PROFILES, Profile } from '../data/demoProfiles';
+import { Badges, DEMO_PROFILES, Profile, samplesFor } from '../data/demoProfiles';
 import { Mode } from './season';
 
 export const FREE_SWIPES_PER_DAY = 25;
@@ -171,6 +171,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     const count = state.swipeDay === today() ? state.swipeCount : 0;
     const premium = state.premium || state.freePlusUntil > Date.now();
     const swipesLeft = premium ? Infinity : Math.max(0, FREE_SWIPES_PER_DAY - count);
+    const allProfiles = [...DEMO_PROFILES, ...samplesFor(state.me)];
     const addMsg = (s: State, id: string, m: Message): State => ({
       ...s,
       messages: { ...s.messages, [id]: [...(s.messages[id] ?? []), m] },
@@ -226,7 +227,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           const g: Group = {
             id: `grp${Date.now()}`, name, size, members, housing: s.me.housing, open: members.length + 1 < size, invited: [], createdAt: Date.now(),
           };
-          const first = DEMO_PROFILES.find((p) => p.id === members[0]);
+          const first = [...DEMO_PROFILES, ...samplesFor(s.me)].find((p) => p.id === members[0]);
           let next: State = { ...s, group: g };
           next = addMsg(next, groupKey(g), { from: 'them', who: 'ROOMIE', text: `${name} is set up. Plan the room, split the list and make your agreement here.`, at: Date.now(), kind: 'system' });
           if (first) next = addMsg(next, groupKey(g), { from: 'them', who: first.name, text: 'Hey everyone 👋 so hyped for this', at: Date.now() + 1 });
@@ -234,7 +235,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         }),
       // Demo: people who already like you (or matched you) accept right away.
       inviteToGroup: (profileId) => {
-        const p = DEMO_PROFILES.find((x) => x.id === profileId);
+        const p = allProfiles.find((x) => x.id === profileId);
         const accepts = !!p && (p.likesYou || state.matches.includes(profileId));
         setState((s) => {
           if (!s.group || s.group.members.includes(profileId)) return s;
@@ -262,7 +263,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       leaveGroup: () => setState((s) => ({ ...s, group: null })),
       setGroupOpen: (open) => setState((s) => (s.group ? { ...s, group: { ...s.group, open } } : s)),
       loaded,
-      profiles: DEMO_PROFILES.filter((p) => !state.blocked.includes(p.id)),
+      profiles: allProfiles.filter((p) => !state.blocked.includes(p.id)),
       swipesLeft,
       myBadges,
       isVerified: myBadges.phone && (myBadges.school || myBadges.id),
@@ -300,7 +301,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         })),
       saveProfile: (p) => setState((s) => ({ ...s, me: p })),
       swipe: (id, dir) => {
-        const target = DEMO_PROFILES.find((p) => p.id === id);
+        const target = allProfiles.find((p) => p.id === id);
         const isMatch = dir === 'like' && !!target?.likesYou && !state.matches.includes(id);
         setState((s) => {
           const c = s.swipeDay === today() ? s.swipeCount : 0;

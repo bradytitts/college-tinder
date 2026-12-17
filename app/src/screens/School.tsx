@@ -1,6 +1,7 @@
 import React from 'react';
 import { Linking, ScrollView, Text, View } from 'react-native';
 import { APARTMENT_SEARCH_LINKS, College, OTHER_SCHOOLS, getCollege, schoolDisplayName } from '../data/schools';
+import { colorsFor } from '../data/schoolColors';
 import { monthLabel } from '../lib/pool';
 import { daysUntil } from '../lib/season';
 import { useStore } from '../lib/store';
@@ -95,8 +96,8 @@ function ApartmentGuide() {
     <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 30 }}>
       <Header
         title={isDormUnlisted ? schoolDisplayName(p) : `Apartments in ${p.area}`}
-        subtitle={isDormUnlisted ? 'Dorm info coming soon' : `${schoolDisplayName(p)} · up to $${p.budget}/mo`}
-        color={college?.color ?? C.brandDark}
+        subtitle={isDormUnlisted ? (p.schoolPlace ? `${p.schoolPlace} · dorm details coming soon` : 'Dorm details coming soon') : `${schoolDisplayName(p)} · up to $${p.budget}/mo`}
+        color={college?.color ?? colorsFor(p.schoolId)?.primary ?? C.brandDark}
       />
 
       {moveInDays !== null && p.moveIn && (
@@ -113,8 +114,7 @@ function ApartmentGuide() {
       {isDormUnlisted && (
         <Card>
           <Text style={T.body}>
-            We don’t have housing dates for {schoolDisplayName(p)} yet. Check your school’s housing website for the roommate request deadline. Want
-            your school added? Tell us in the Me tab.
+            We don’t have dorm lists and dates for {schoolDisplayName(p)} yet. Use the buttons below to find the housing site and the roommate request deadline. You still match with everyone going there.
           </Text>
         </Card>
       )}
@@ -124,6 +124,21 @@ function ApartmentGuide() {
       )}
       {other && (
         <Button title={`${other.name} website ↗`} kind="ghost" onPress={() => Linking.openURL(other.url)} style={{ marginBottom: 10 }} />
+      )}
+      {!college && !other && p.schoolWeb && (
+        <Button title={`${schoolDisplayName(p)} website ↗`} kind="ghost" onPress={() => Linking.openURL(`https://${p.schoolWeb}`)} style={{ marginBottom: 10 }} />
+      )}
+      {!college && !other && p.schoolId && p.path !== 'working' && (
+        <Button
+          title={`Find ${schoolDisplayName(p)} housing ↗`}
+          kind="ghost"
+          onPress={() =>
+            Linking.openURL(
+              `https://www.google.com/search?q=${encodeURIComponent(`${p.schoolWeb ? `site:${p.schoolWeb} ` : ''}${schoolDisplayName(p)} housing roommate application deadline`)}`,
+            )
+          }
+          style={{ marginBottom: 10 }}
+        />
       )}
 
       {!isDormUnlisted && (

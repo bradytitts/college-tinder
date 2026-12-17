@@ -20,7 +20,9 @@ export type Profile = {
   classYear: number;
   path: Path;
   schoolId?: string; // a listed college or trade/community school
-  schoolName?: string; // typed in when the school isn't listed
+  schoolName?: string; // name of a school from the nationwide search, or one a student added
+  schoolPlace?: string; // "Austin, TX" for schools from the nationwide search
+  schoolWeb?: string; // school website domain, e.g. utexas.edu
   focus: string; // major, program or job
   housing: HousingType;
   term?: Term; // dorm seekers: semester they start
@@ -150,3 +152,51 @@ export const DEMO_PROFILES: Profile[] = [
     badges: PHONE, likesYou: true,
   },
 ];
+
+// Sample people for schools that have no sample profiles above (any school
+// from the nationwide search, or one a student added). They make the app
+// tryable for out-of-state picks; real users replace them once Supabase is on.
+const SAMPLE_PEOPLE: Pick<Profile, 'name' | 'focus' | 'bio' | 'answers' | 'badges' | 'likesYou' | 'highSchool'>[] = [
+  {
+    name: 'Kennedy', highSchool: 'Lakeshore High School', focus: 'Nursing', badges: ALL, likesYou: true,
+    bio: 'Only one from my class going here so far, so I’m hyped to find someone from home. Tidy, early riser, love coffee.',
+    answers: { sleep: 0, wake: 0, clean: 0, guests: 1, overnight: 0, noise: 0, study: 2, temp: 0, social: 1, share: 1 },
+  },
+  {
+    name: 'Brody', highSchool: 'Mandeville High School', focus: 'Engineering', badges: PHONE_SCHOOL, likesYou: false,
+    bio: 'Moving out of state and want a roommate who gets Louisiana food. Chill, games at night, headphones on.',
+    answers: { sleep: 2, wake: 1, clean: 1, guests: 1, overnight: 1, noise: 1, study: 1, temp: 1, social: 1, share: 2 },
+  },
+  {
+    name: 'Mia', highSchool: 'Fontainebleau High School', focus: 'Undecided', badges: PHONE, likesYou: true,
+    bio: 'Big on game days and making friends fast. Clean-ish, respectful, will drive us home for breaks.',
+    answers: { sleep: 1, wake: 1, clean: 1, guests: 2, overnight: 1, noise: 1, study: 1, temp: 0, social: 2, share: 1 },
+  },
+];
+
+type SampleFor = Pick<Profile, 'path' | 'housing' | 'schoolId' | 'schoolName' | 'schoolPlace' | 'term' | 'area' | 'budget' | 'moveIn' | 'classYear'>;
+
+export function samplesFor(me: SampleFor | null | undefined): Profile[] {
+  if (!me) return [];
+  const key = me.housing === 'dorm' ? me.schoolId : me.area;
+  if (!key) return [];
+  // Only when the sample profiles above have nobody there.
+  const covered = DEMO_PROFILES.some((p) => (me.housing === 'dorm' ? p.housing === 'dorm' && p.schoolId === me.schoolId : p.housing === 'apartment' && p.area === me.area));
+  if (covered) return [];
+  return SAMPLE_PEOPLE.map((s, i) => ({
+    ...s,
+    id: `x${i + 1}-${key.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}`,
+    age: 18,
+    classYear: me.classYear,
+    path: me.path,
+    housing: me.housing,
+    schoolId: me.schoolId,
+    schoolName: me.schoolName,
+    schoolPlace: me.schoolPlace,
+    term: me.term,
+    dorms: [],
+    area: me.area,
+    budget: me.budget,
+    moveIn: me.moveIn,
+  }));
+}

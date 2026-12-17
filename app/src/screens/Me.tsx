@@ -3,6 +3,7 @@ import { ScrollView, Share, Text, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { buildSnapshot, parentLink } from '../lib/parentLink';
 import { getCollege, schoolDisplayName } from '../data/schools';
+import { colorsFor } from '../data/schoolColors';
 import { monthLabel, moveInFor } from '../lib/pool';
 import { Mode, modeFor, switchDate, termLabel } from '../lib/season';
 import { inviteLink } from '../lib/invite';
@@ -16,7 +17,7 @@ import { cancelReminders, remindersFor, scheduleReminders } from '../lib/reminde
 export default function Me({ openPaywall, openVerify }: { openPaywall: () => void; openVerify: () => void }) {
   const store = useStore();
   const me = store.me!;
-  const color = (me.schoolId && getCollege(me.schoolId)?.color) || C.brandDark;
+  const color = (me.schoolId && (getCollege(me.schoolId)?.color ?? colorsFor(me.schoolId)?.primary)) || C.brandDark;
   const moveIn = moveInFor(me);
   const auto = modeFor(moveIn);
   const switchOn = moveIn

@@ -70,6 +70,7 @@ environments checked, and **Save**. Add these:
 | `STRIPE_PRICE_PLUS` | the Roomie+ price ID |
 | `STRIPE_PRICE_BOOST` | the Boost price ID |
 | `STRIPE_PRICE_PARENT` | the Parent Pass price ID (optional; without it the parent page stays in demo mode) |
+| `ANTHROPIC_API_KEY` | optional: turns on **✨ ROOMIE AI** school matching at sign-up. Get a key at console.anthropic.com → **API Keys**. Each lookup costs a fraction of a cent and only runs when a student taps the button. Set a monthly spend limit in the Console under **Limits**. |
 
 Then **Deployments → ⋯ → Redeploy**. The paywall now says "Secure checkout by
 Stripe" instead of "Demo mode".

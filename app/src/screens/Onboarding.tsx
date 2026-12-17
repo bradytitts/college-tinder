@@ -6,7 +6,6 @@ import {
   AREAS,
   BUDGETS,
   CLASS_YEARS,
-  COLLEGES,
   COLLEGE_AREA,
   HIGH_SCHOOLS,
   HighSchool,
@@ -15,14 +14,15 @@ import {
   Path,
   getCollege,
 } from '../data/schools';
+import { DirSchool, placeOf } from '../lib/collegeSearch';
 import { initialInviteCode } from '../lib/invite';
 import { monthLabel, monthOptions } from '../lib/pool';
 import { Term, termLabel, termOptions } from '../lib/season';
 import { MyProfile, useStore } from '../lib/store';
 import { Button, C, Chip, Field, T } from '../ui';
+import SchoolSearch from './SchoolSearch';
 
 const STEPS = ['About you', 'After graduation', 'Housing', 'Lifestyle', 'Contact'];
-const NOT_LISTED = '__other__';
 
 export default function Onboarding() {
   const { saveProfile } = useStore();
@@ -32,9 +32,9 @@ export default function Onboarding() {
   const [highSchool, setHighSchool] = useState<HighSchool | null>(null);
   const [classYear, setClassYear] = useState<number | null>(null);
   const [path, setPath] = useState<Path | null>(null);
-  const [schoolId, setSchoolId] = useState<string | null>(null);
+  const [picked, setPicked] = useState<DirSchool | null>(null);
+  const schoolId = picked?.id ?? null;
   const [decided, setDecided] = useState(true);
-  const [schoolName, setSchoolName] = useState('');
   const [focus, setFocus] = useState('');
   const [housing, setHousing] = useState<HousingType | null>(null);
   const [term, setTerm] = useState<Term | null>(null);
@@ -61,22 +61,25 @@ export default function Onboarding() {
 
   const ageNum = parseInt(age, 10);
   const college = path === 'college' && schoolId ? getCollege(schoolId) : undefined;
-  const unlisted = schoolId === NOT_LISTED;
-  const schoolChosen = path === 'working' || (!!schoolId && (!unlisted || schoolName.trim().length > 1));
+  // Schools picked from the nationwide list (not one of the detailed local ones).
+  const fromDirectory = !!picked && !getCollege(picked.id) && !OTHER_SCHOOLS.some((o) => o.id === picked.id);
+  const schoolChosen = path === 'working' || !!picked;
+  const schoolArea = picked ? COLLEGE_AREA[picked.id] ?? OTHER_SCHOOLS.find((o) => o.id === picked.id)?.area ?? (placeOf(picked) || undefined) : undefined;
+  const areaChoices: readonly string[] = schoolArea && !(AREAS as readonly string[]).includes(schoolArea) ? [schoolArea, ...AREAS] : AREAS;
   const effectiveHousing: HousingType | null = path === 'college' ? housing : 'apartment';
 
   const pickPath = (p: Path) => {
     setPath(p);
-    setSchoolId(null);
-    setSchoolName('');
+    setPicked(null);
     setHousing(p === 'college' ? null : 'apartment');
     setDorms([]);
   };
 
-  const pickSchool = (id: string) => {
-    setSchoolId(id);
+  const pickSchool = (s: DirSchool | null) => {
+    setPicked(s);
     setDorms([]);
-    const auto = COLLEGE_AREA[id] ?? OTHER_SCHOOLS.find((o) => o.id === id)?.area;
+    if (!s) return;
+    const auto = COLLEGE_AREA[s.id] ?? OTHER_SCHOOLS.find((o) => o.id === s.id)?.area ?? (placeOf(s) || undefined);
     if (auto) setArea(auto);
   };
 
@@ -87,7 +90,7 @@ export default function Onboarding() {
     name.trim().length > 0 && ageNum >= 17 && ageNum < 100 && !!highSchool && !!classYear,
     !!path && schoolChosen && focus.trim().length > 0 && !!effectiveHousing,
     effectiveHousing === 'dorm'
-      ? !!term && (unlisted || !college || dorms.length > 0)
+      ? !!term && (!college || dorms.length > 0)
       : !!area && !!budget && !!moveIn,
     QUIZ.every((q) => answers[q.id] !== undefined),
     phone.replace(/\D/g, '').length >= 10 && bio.trim().length > 0,
@@ -104,8 +107,10 @@ export default function Onboarding() {
       highSchool: highSchool!,
       classYear: classYear!,
       path: path!,
-      schoolId: unlisted || path === 'working' ? undefined : schoolId!,
-      schoolName: unlisted ? schoolName.trim() : undefined,
+      schoolId: path === 'working' ? undefined : schoolId!,
+      schoolName: fromDirectory ? picked!.name : undefined,
+      schoolPlace: fromDirectory ? placeOf(picked!) || undefined : undefined,
+      schoolWeb: fromDirectory ? picked!.web || undefined : undefined,
       decided: path === 'working' ? undefined : decided,
       focus: focus.trim(),
       housing: effectiveHousing!,
@@ -122,11 +127,6 @@ export default function Onboarding() {
     };
     saveProfile(p);
   };
-
-  const schoolsForPath =
-    path === 'college'
-      ? COLLEGES.map((c) => ({ id: c.id, label: c.shortName }))
-      : OTHER_SCHOOLS.map((o) => ({ id: o.id, label: o.name }));
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 20, paddingTop: 56, paddingBottom: 40 }}>
@@ -176,15 +176,7 @@ export default function Onboarding() {
           {path && path !== 'working' && (
             <>
               <Text style={[T.h3, { marginTop: 14, marginBottom: 8 }]}>Which school?</Text>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
-                {schoolsForPath.map((s) => (
-                  <Chip key={s.id} label={s.label} on={schoolId === s.id} onPress={() => pickSchool(s.id)} />
-                ))}
-                <Chip label="My school isn’t listed" on={unlisted} onPress={() => setSchoolId(NOT_LISTED)} />
-              </View>
-              {unlisted && (
-                <Field label="School name" value={schoolName} onChangeText={setSchoolName} placeholder="Type your school" />
-              )}
+              <SchoolSearch path={path} picked={picked} onPick={pickSchool} />
               {schoolId && (
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginBottom: 6 }}>
                   <Chip label="✅ Committed" on={decided} onPress={() => setDecided(true)} />
@@ -238,7 +230,7 @@ export default function Onboarding() {
         <>
           <Text style={[T.h3, { marginBottom: 8 }]}>Where do you want to live?</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginBottom: 12 }}>
-            {AREAS.map((a) => (
+            {areaChoices.map((a) => (
               <Chip key={a} label={a} on={area === a} onPress={() => setArea(a)} />
             ))}
           </View>

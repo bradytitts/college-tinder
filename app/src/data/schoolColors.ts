@@ -30,6 +30,13 @@ export const SCHOOL_COLORS: Record<string, SchoolColors> = {
   auburn: { primary: '#0B2341', secondary: '#E87722', names: 'Navy & Orange', source: 'third-party' }, // navy official, orange third-party
   msstate: { primary: '#5D1725', secondary: '#FFFFFF', names: 'Maroon & White', source: 'official' },
   latech: { primary: '#003087', secondary: '#CB333B', names: 'Blue & Red', source: 'official' },
+  // Popular out-of-state picks (ids from the nationwide school list)
+  'us-228778': { primary: '#BF5700', secondary: '#FFFFFF', names: 'Burnt Orange & White', source: 'official' }, // UT Austin
+  'us-228723': { primary: '#500000', secondary: '#FFFFFF', names: 'Maroon & White', source: 'official' }, // Texas A&M
+  'us-134130': { primary: '#0021A5', secondary: '#FA4616', names: 'Orange & Blue', source: 'official' }, // Florida
+  'us-221759': { primary: '#FF8200', secondary: '#FFFFFF', names: 'Orange & White', source: 'official' }, // Tennessee
+  'us-106397': { primary: '#9D2235', secondary: '#FFFFFF', names: 'Cardinal & White', source: 'official' }, // Arkansas
+  'us-139959': { primary: '#BA0C2F', secondary: '#000000', names: 'Red & Black', source: 'official' }, // Georgia
   // Community and trade schools
   delgado: { primary: '#006854', secondary: '#F9D616', names: 'Green & Yellow', source: 'official' },
   brcc: { primary: '#012169', secondary: '#FFFFFF', names: 'Blue & White', source: 'official' }, // PMS 280

@@ -12,8 +12,10 @@ Swipe to find a roommate for a college dorm or a shared apartment, whether you'r
 - **📲 Add to Home Screen popup** the first time someone opens ROOMIE in a phone browser, with an animated iPhone walkthrough ([watch it](docs/screenshots/add-to-home-screen.gif)): ••• → Share → Add to Home Screen → Open as Web App → Add. Android gets an **Install** button (Chrome) or steps. People who open the link inside Instagram, Snapchat or TikTok are told to open it in Safari or Chrome first, because those apps' built-in browsers can't add to the Home Screen. It can be reopened from the Me tab.
 - **Sign-up:** name, age (17+), high school, **class of** (2026/2027/2028), then **your plan**:
   - 🎓 4-year college → pick the school → **dorm** (semester + ranked dorm picks) or **shared apartment**
+  - **Any school in the US:** quick chips for the local schools, plus a search box over all ~5,700 US colleges, community colleges and trade schools (US Department of Education list). Nicknames and typos work ("bama", "ole miss", "UT Austin", "texas a&m", "univeristy of alabama"), and a state at the end narrows it ("columbia sc").
+  - **✨ ROOMIE AI:** when the search isn't sure, one tap asks Claude what the student meant ("the u miami" → University of Miami). Turned on by adding an Anthropic API key in Vercel (see below); without it that button just doesn't show.
+  - **Not listed? Add it.** Schools outside the US list (like a school abroad) become a new school. Students who add the same school land in the same pool.
   - 📘 Community college, 🔧 trade/technical school, 💼 working/gap year → **shared apartment** (area, max rent, move-in month)
-  - "My school isn't listed" lets anyone type their school and still match
 - **Lifestyle quiz** (10 questions) → compatibility %
 - **Verification:**
   1. Phone code (required to use the app)
@@ -47,7 +49,7 @@ Swipe to find a roommate for a college dorm or a shared apartment, whether you'r
 
 **School colors** live in `app/src/data/schoolColors.ts`: each school's two main colors, where they came from (official brand guide or team-color sites), and a fallback to ROOMIE colors for schools with no published colors (Northshore Technical, and any school typed in). Text color on cards is picked automatically so it stays readable.
 
-Colleges loaded: LSU, Southeastern, UL Lafayette, Ole Miss, Alabama, Auburn, Mississippi State, Louisiana Tech. Trade/community: Northshore Technical Community College, Delgado, Baton Rouge Community College. Adding a school = adding an entry in `app/src/data/schools.ts`.
+Colleges with full dorm lists and deadlines: LSU, Southeastern, UL Lafayette, Ole Miss, Alabama, Auburn, Mississippi State, Louisiana Tech. Trade/community: Northshore Technical Community College, Delgado, Baton Rouge Community College. Every other US school comes from `app/public/colleges.json` (rebuild it from a newer government file with `scripts/build-colleges.py`). Students at those schools match with each other and get the school's website and a housing search link on the Housing tab; adding full dorm info = adding an entry in `app/src/data/schools.ts`. Nicknames for the search are in `NICKNAMES` in `app/src/lib/collegeSearch.ts`.
 
 ## Run it
 ```bash
@@ -70,3 +72,4 @@ Deploy the whole repo to **Vercel** (vercel.com → Add New Project → import t
 - **Confirm the STPSB student email domain** (`HIGH_SCHOOL_EMAIL_DOMAINS` in `app/src/data/schools.ts`, currently a guess of `stpsb.org`). School districts often block outside emails and third-party sign-ins for students under 18, so school-email codes may not arrive. The ID check is the backup. Ask the district or a school counselor.
 - Real accounts and database (Supabase, schema in `app/supabase/schema.sql`), real text codes (e.g. Twilio Verify), an ID review queue
 - Check estimated deadlines and dorm lists against each school's site
+- **Added schools are saved on the phone** until Supabase is connected; then save them to a `schools` table so everyone sees them. Sample people (Kennedy, Brody, Mia) fill the deck for out-of-state schools until real users join.

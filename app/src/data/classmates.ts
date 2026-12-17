@@ -27,6 +27,8 @@ const INITIALS = 'ABCDEFGHJKLMNPRSTW';
 const PLANS: [string | null, number][] = [
   ['lsu', 30], ['selu', 18], ['ull', 7], ['olemiss', 7], ['alabama', 6], ['auburn', 4], ['msstate', 4],
   ['latech', 3], ['ntcc', 6], ['delgado', 3], ['working', 3], [null, 9],
+  // Out of state
+  ['us-228778', 3], ['us-228723', 3], ['us-134130', 2], ['us-221759', 2], ['us-106397', 2], ['us-139959', 1],
 ];
 
 function rng(seed: number) {

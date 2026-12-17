@@ -28,15 +28,15 @@ function set(key: string, value: string) {
 
 export const stripeCustomer = () => get(CUSTOMER_KEY);
 
-type Config = { live: boolean; parent: boolean };
+type Config = { live: boolean; parent: boolean; ai: boolean };
 let configCache: Promise<Config> | null = null;
 function config(): Promise<Config> {
-  if (!web) return Promise.resolve({ live: false, parent: false });
+  if (!web) return Promise.resolve({ live: false, parent: false, ai: false });
   if (!configCache) {
     configCache = fetch('/api/config')
       .then((r): Promise<Partial<Config>> => (r.ok ? r.json() : Promise.resolve({})))
-      .then((j) => ({ live: !!j.live, parent: !!j.parent }))
-      .catch(() => ({ live: false, parent: false }));
+      .then((j) => ({ live: !!j.live, parent: !!j.parent, ai: !!j.ai }))
+      .catch(() => ({ live: false, parent: false, ai: false }));
   }
   return configCache;
 }
@@ -45,6 +45,8 @@ function config(): Promise<Config> {
 export const paymentsLive = (): Promise<boolean> => config().then((c) => c.live);
 /** Is the Parent Pass for sale (its Stripe price is set)? */
 export const parentPassLive = (): Promise<boolean> => config().then((c) => c.parent);
+/** Is AI school matching on (ANTHROPIC_API_KEY set on the server)? */
+export const aiMatchLive = (): Promise<boolean> => config().then((c) => c.ai);
 
 export type BuyResult = { demo: true } | { redirecting: true } | { error: string };
 

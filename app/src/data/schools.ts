@@ -312,6 +312,17 @@ export const COLLEGE_AREA: Record<string, string> = {
   latech: 'Ruston',
 };
 
+// Out-of-state schools many Louisiana seniors pick. Any US school can be
+// chosen with the search; these just have short names for boards and cards.
+export const OUT_OF_STATE: Record<string, { short: string; name: string; place: string }> = {
+  'us-228778': { short: 'UT Austin', name: 'The University of Texas at Austin', place: 'Austin, TX' },
+  'us-228723': { short: 'Texas A&M', name: 'Texas A & M University-College Station', place: 'College Station, TX' },
+  'us-134130': { short: 'Florida', name: 'University of Florida', place: 'Gainesville, FL' },
+  'us-221759': { short: 'Tennessee', name: 'The University of Tennessee-Knoxville', place: 'Knoxville, TN' },
+  'us-106397': { short: 'Arkansas', name: 'University of Arkansas', place: 'Fayetteville, AR' },
+  'us-139959': { short: 'Georgia', name: 'University of Georgia', place: 'Athens, GA' },
+};
+
 export function schoolDisplayName(p: { path: Path; schoolId?: string; schoolName?: string }): string {
   if (p.path === 'working') return 'Working / gap year';
   if (p.schoolId) {
@@ -319,6 +330,8 @@ export function schoolDisplayName(p: { path: Path; schoolId?: string; schoolName
     if (c) return c.shortName;
     const o = OTHER_SCHOOLS.find((x) => x.id === p.schoolId);
     if (o) return o.name;
+    const oos = OUT_OF_STATE[p.schoolId];
+    if (oos) return oos.short;
   }
-  return p.schoolName ?? 'Undecided';
+  return p.schoolName ? p.schoolName.replace(/-Main Campus$/, '') : 'Undecided';
 }

@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, Share, Text, View } from 'react-native';
 import { CLASSMATES, INVITE_PRIZE } from '../data/classmates';
 import { colorsFor, ROOMIE_COLORS } from '../data/schoolColors';
-import { getCollege, OTHER_SCHOOLS } from '../data/schools';
+import { getCollege, OTHER_SCHOOLS, OUT_OF_STATE, schoolDisplayName } from '../data/schools';
 import { inviteLink } from '../lib/invite';
 import { INVITES_PER_REWARD, MAX_FREE_MONTHS, inviteCode, useStore } from '../lib/store';
 import { Button, C, Card, Chip, T } from '../ui';
@@ -127,7 +127,7 @@ type Dest = { key: string; label: string; colors: [string, string]; people: stri
 function destLabel(schoolId: string | null, working?: boolean): string {
   if (working) return 'Working / gap year';
   if (!schoolId) return 'Still deciding';
-  return getCollege(schoolId)?.shortName ?? OTHER_SCHOOLS.find((o) => o.id === schoolId)?.name ?? schoolId;
+  return getCollege(schoolId)?.shortName ?? OTHER_SCHOOLS.find((o) => o.id === schoolId)?.name ?? OUT_OF_STATE[schoolId]?.short ?? schoolId;
 }
 
 function WhereEveryonesGoing({ goFind }: { goFind: () => void }) {
@@ -161,8 +161,7 @@ function WhereEveryonesGoing({ goFind }: { goFind: () => void }) {
       const label =
         myKey === 'deciding' ? 'Still deciding'
         : myKey === 'working' ? 'Working / gap year'
-        : me.schoolId ? destLabel(me.schoolId)
-        : me.schoolName ?? 'My school';
+        : schoolDisplayName(me);
       add(myKey, label, 'You', me.schoolId, true);
     }
     return [...map.values()].sort((a, b) => (a.key === 'deciding' ? 1 : b.key === 'deciding' ? -1 : b.people.length - a.people.length));
