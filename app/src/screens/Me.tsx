@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, Share, Text, View } from 'react-native';
+import * as Clipboard from 'expo-clipboard';
+import { buildSnapshot, parentLink } from '../lib/parentLink';
 import { getCollege, schoolDisplayName } from '../data/schools';
 import { monthLabel, moveInFor } from '../lib/pool';
 import { Mode, modeFor, switchDate, termLabel } from '../lib/season';
 import { inviteLink } from '../lib/invite';
-import { PRICE_SUB, inviteCode, useStore } from '../lib/store';
+import { PRICE_PARENT, PRICE_SUB, inviteCode, useStore } from '../lib/store';
 import { Avatar, Button, C, Card, Chip, T } from '../ui';
 import { BadgeRow } from './Swipe';
 import ClassCard from './Growth';
@@ -68,6 +70,8 @@ export default function Me({ openPaywall, openVerify }: { openPaywall: () => voi
           <Button title="Verify now" kind="gold" onPress={openVerify} />
         </Card>
       )}
+
+      <ParentPassCard />
 
       {canInstall() && (
         <Card>
@@ -140,5 +144,37 @@ export default function Me({ openPaywall, openVerify }: { openPaywall: () => voi
       <Button title="Reset demo (start over)" kind="ghost" onPress={store.resetAll} />
       <Text style={[T.sub, { textAlign: 'center', marginTop: 12 }]}>Demo build · data saved on this device only</Text>
     </ScrollView>
+  );
+}
+
+// Parent Pass: send parents a page with deadlines, the roommate's verified
+// badges and the shopping list. Parents can unlock the full page for $4.99.
+function ParentPassCard() {
+  const store = useStore();
+  const [note, setNote] = useState('');
+  const me = store.me!;
+  const send = async () => {
+    const matched = store.matches.map((id) => store.profiles.find((p) => p.id === id)).filter((p): p is NonNullable<typeof p> => !!p);
+    const link = parentLink(buildSnapshot(me, store.myBadges, matched, store.checklists));
+    const message = `Here's my ROOMIE page with my housing deadlines, my roommate's verified badges and what I need for my dorm: ${link}`;
+    try {
+      const r = await Share.share({ message });
+      if (r.action === Share.sharedAction) setNote('Sent ✓');
+    } catch {
+      await Clipboard.setStringAsync(link);
+      setNote('Link copied. Paste it in a text to your parents.');
+    }
+  };
+  return (
+    <Card>
+      <Text style={T.h3}>👨‍👩‍👧 Send ROOMIE to your parents</Text>
+      <Text style={[T.sub, { marginVertical: 6 }]}>
+        They get a page with your deadlines, your roommate’s verified badges and your dorm shopping list, so they stop asking 😅
+        Parents can unlock everything with a Parent Pass ({PRICE_PARENT} once).
+      </Text>
+      <Text style={[T.sub, { marginBottom: 8, fontSize: 12 }]}>Shares first names, schools, badges and your list. Never phone numbers or chats.</Text>
+      <Button title="📲 Send to my parents" kind="ghost" onPress={send} />
+      {note ? <Text style={[T.sub, { marginTop: 6, color: C.good }]}>{note}</Text> : null}
+    </Card>
   );
 }

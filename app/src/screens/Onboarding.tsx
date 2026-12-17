@@ -33,6 +33,7 @@ export default function Onboarding() {
   const [classYear, setClassYear] = useState<number | null>(null);
   const [path, setPath] = useState<Path | null>(null);
   const [schoolId, setSchoolId] = useState<string | null>(null);
+  const [decided, setDecided] = useState(true);
   const [schoolName, setSchoolName] = useState('');
   const [focus, setFocus] = useState('');
   const [housing, setHousing] = useState<HousingType | null>(null);
@@ -105,6 +106,7 @@ export default function Onboarding() {
       path: path!,
       schoolId: unlisted || path === 'working' ? undefined : schoolId!,
       schoolName: unlisted ? schoolName.trim() : undefined,
+      decided: path === 'working' ? undefined : decided,
       focus: focus.trim(),
       housing: effectiveHousing!,
       term: dorm ? term! : undefined,
@@ -182,6 +184,12 @@ export default function Onboarding() {
               </View>
               {unlisted && (
                 <Field label="School name" value={schoolName} onChangeText={setSchoolName} placeholder="Type your school" />
+              )}
+              {schoolId && (
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginBottom: 6 }}>
+                  <Chip label="✅ Committed" on={decided} onPress={() => setDecided(true)} />
+                  <Chip label="🤔 Still deciding (my top pick)" on={!decided} onPress={() => setDecided(false)} />
+                </View>
               )}
             </>
           )}

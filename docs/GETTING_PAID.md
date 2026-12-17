@@ -12,6 +12,7 @@ everyone. Stripe then deposits the money in your bank account.
 | Money from | What | How they pay | Code |
 |---|---|---|---|
 | Students | Roomie+ $1.99/month, Boost $0.99 | In the app → Stripe Checkout | `api/`, `app/src/lib/payments.ts` |
+| Parents | Parent Pass $4.99 once | Parent page (`/parent`) → Stripe Checkout | `app/src/screens/ParentView.tsx` |
 | Businesses, apartments | Deals, leads, featured listings | Partners page → Stripe Payment Links | `app/public/partners.html` |
 | Amazon / Target | Commission on dorm checklist buys | Their affiliate programs | `app/src/lib/affiliate.ts` |
 
@@ -42,6 +43,7 @@ Every time code is pushed to GitHub, Vercel rebuilds the site.
 3. **Product catalog → Add product**:
    - **Roomie+**: $1.99, **Recurring**, monthly. Copy its price ID (`price_...`).
    - **Boost**: $0.99, **One-off**. Copy its price ID.
+   - **Parent Pass**: $4.99, **One-off**. Copy its price ID.
 4. **Settings → Payment methods**: make sure **Apple Pay**, **Google Pay** and **Cards** are on
    (Apple Pay is on by default; turn on Google Pay). Stripe's hosted checkout handles Apple Pay
    without any domain setup.
@@ -52,13 +54,20 @@ Every time code is pushed to GitHub, Vercel rebuilds the site.
 
 ## Step 3. Connect Stripe to the app
 
-In Vercel → your project → **Settings → Environment Variables**, add:
+**Where to find the values in Stripe** (Test mode):
+- Secret key: **Developers → API keys → Secret key → Reveal**, then copy.
+- Price IDs: **Product catalog →** click the product **→** in Pricing, the price row's **⋯ → Copy price ID**.
+
+**Where to paste them:** Vercel → your project → **Settings** (top menu) → **Environment Variables** (left side).
+Type the name in **Key**, paste in **Value**, click **Add Another** for the next one, leave all three
+environments checked, and **Save**. Add these:
 
 | Name | Value |
 |---|---|
 | `STRIPE_SECRET_KEY` | `sk_test_...` (later `sk_live_...`) |
 | `STRIPE_PRICE_PLUS` | the Roomie+ price ID |
 | `STRIPE_PRICE_BOOST` | the Boost price ID |
+| `STRIPE_PRICE_PARENT` | the Parent Pass price ID (optional; without it the parent page stays in demo mode) |
 
 Then **Deployments → ⋯ → Redeploy**. The paywall now says "Secure checkout by
 Stripe" instead of "Demo mode".

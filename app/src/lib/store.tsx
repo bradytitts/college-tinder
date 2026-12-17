@@ -7,12 +7,20 @@ import { Mode } from './season';
 export const FREE_SWIPES_PER_DAY = 25;
 export const PRICE_SUB = '$1.99/month';
 export const PRICE_BOOST = '$0.99';
+export const PRICE_PARENT = '$4.99';
+export const INVITES_PER_REWARD = 3; // friends who join with your code = 1 free month of Roomie+
+export const MAX_FREE_MONTHS = 12;
+const MONTH_MS = 30 * 24 * 3_600_000;
 
 export type MyProfile = Omit<Profile, 'id' | 'likesYou' | 'badges' | 'instagram'> & {
   phone: string;
   instagram: string;
   referredBy?: string; // invite code of the friend whose story brought them here
+  decided?: boolean; // committed to their school (false = still deciding). Missing = committed.
+  hideFromBoard?: boolean; // keep me off "Where's everyone going?"
 };
+
+export type Referral = { name: string; at: number };
 
 export type Verification = {
   phone: boolean;
@@ -41,6 +49,8 @@ type State = {
   leads: { listingId: string; at: number }[]; // apartment "I'm interested" requests
   subleases: Sublease[];
   ambassador: boolean;
+  referrals: Referral[]; // friends who signed up with my invite code
+  freePlusUntil: number; // Roomie+ earned from invites (ms timestamp)
 };
 
 export type Sublease = { id: string; area: string; price: number; from: string; note: string; mine: boolean };
@@ -66,12 +76,22 @@ const EMPTY: State = {
     { id: 's2', area: 'Hammond', price: 500, from: '2028-05', note: 'Summer sublease near campus (sample)', mine: false },
   ],
   ambassador: false,
+  referrals: [],
+  freePlusUntil: 0,
 };
 
 const KEY = 'roomie-state-v3';
 const today = () => new Date().toISOString().slice(0, 10);
 
-type Store = State & {
+type Store = Omit<State, 'premium'> & {
+  /** Roomie+ is on: paid (Stripe) or earned from invites. */
+  premium: boolean;
+  /** Paid Roomie+ only (what Stripe says). */
+  paidPremium: boolean;
+  /** Months of Roomie+ earned so far from invites. */
+  freeMonthsEarned: number;
+  addReferral: (name: string) => void;
+  setBoardPrefs: (p: { decided?: boolean; hideFromBoard?: boolean }) => void;
   loaded: boolean;
   profiles: Profile[];
   swipesLeft: number;
@@ -118,7 +138,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const store = useMemo<Store>(() => {
     const count = state.swipeDay === today() ? state.swipeCount : 0;
-    const swipesLeft = state.premium ? Infinity : Math.max(0, FREE_SWIPES_PER_DAY - count);
+    const premium = state.premium || state.freePlusUntil > Date.now();
+    const swipesLeft = premium ? Infinity : Math.max(0, FREE_SWIPES_PER_DAY - count);
     const addMsg = (s: State, id: string, m: Message): State => ({
       ...s,
       messages: { ...s.messages, [id]: [...(s.messages[id] ?? []), m] },
@@ -131,6 +152,20 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
     return {
       ...state,
+      premium,
+      paidPremium: state.premium,
+      freeMonthsEarned: Math.min(MAX_FREE_MONTHS, Math.floor(state.referrals.length / INVITES_PER_REWARD)),
+      // Every 3rd friend who joins with your code adds a free month of Roomie+.
+      // With a real backend this runs on the server when the friend signs up.
+      addReferral: (name) =>
+        setState((s) => {
+          const referrals = [...s.referrals, { name, at: Date.now() }];
+          const earnedBefore = Math.min(MAX_FREE_MONTHS, Math.floor(s.referrals.length / INVITES_PER_REWARD));
+          const earnedNow = Math.min(MAX_FREE_MONTHS, Math.floor(referrals.length / INVITES_PER_REWARD));
+          const freePlusUntil = earnedNow > earnedBefore ? Math.max(Date.now(), s.freePlusUntil) + MONTH_MS : s.freePlusUntil;
+          return { ...s, referrals, freePlusUntil };
+        }),
+      setBoardPrefs: (p) => setState((s) => (s.me ? { ...s, me: { ...s.me, ...p } } : s)),
       loaded,
       profiles: DEMO_PROFILES.filter((p) => !state.blocked.includes(p.id)),
       swipesLeft,

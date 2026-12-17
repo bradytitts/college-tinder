@@ -5,16 +5,23 @@
 //   STRIPE_SECRET_KEY    sk_live_... (or sk_test_... while testing)
 //   STRIPE_PRICE_PLUS    price_... for Roomie+ ($1.99/month, recurring)
 //   STRIPE_PRICE_BOOST   price_... for a Boost ($0.99, one time)
+//   STRIPE_PRICE_PARENT  price_... for the Parent Pass ($4.99, one time). Optional:
+//                        without it, parents see the Parent Pass in demo mode.
 // The secret key stays on the server. Never put it in the app's code.
 import Stripe from 'stripe';
 
 export const ITEMS = {
   plus: { env: 'STRIPE_PRICE_PLUS', mode: 'subscription' },
   boost: { env: 'STRIPE_PRICE_BOOST', mode: 'payment' },
+  parent: { env: 'STRIPE_PRICE_PARENT', mode: 'payment', returnPath: '/parent' },
 };
 
 export function isLive() {
   return Boolean(process.env.STRIPE_SECRET_KEY && process.env.STRIPE_PRICE_PLUS && process.env.STRIPE_PRICE_BOOST);
+}
+
+export function itemLive(item) {
+  return isLive() && Boolean(ITEMS[item] && process.env[ITEMS[item].env]);
 }
 
 let client = null;

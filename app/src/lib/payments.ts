@@ -11,7 +11,8 @@ import { Platform } from 'react-native';
 // there, /api/config says live: false and the app stays in demo mode (buttons
 // work, nobody is charged). Setup: docs/GETTING_PAID.md
 
-export type Item = 'plus' | 'boost';
+export type Item = 'plus' | 'boost' | 'parent';
+const ITEMS: Item[] = ['plus', 'boost', 'parent'];
 
 const CUSTOMER_KEY = 'roomie-stripe-customer';
 const USED_KEY = 'roomie-stripe-sessions';
@@ -27,29 +28,35 @@ function set(key: string, value: string) {
 
 export const stripeCustomer = () => get(CUSTOMER_KEY);
 
-let liveCache: Promise<boolean> | null = null;
-/** Are real payments switched on? (false on a phone build or local dev) */
-export function paymentsLive(): Promise<boolean> {
-  if (!web) return Promise.resolve(false);
-  if (!liveCache) {
-    liveCache = fetch('/api/config')
-      .then((r) => (r.ok ? r.json() : { live: false }))
-      .then((j) => !!j.live)
-      .catch(() => false);
+type Config = { live: boolean; parent: boolean };
+let configCache: Promise<Config> | null = null;
+function config(): Promise<Config> {
+  if (!web) return Promise.resolve({ live: false, parent: false });
+  if (!configCache) {
+    configCache = fetch('/api/config')
+      .then((r): Promise<Partial<Config>> => (r.ok ? r.json() : Promise.resolve({})))
+      .then((j) => ({ live: !!j.live, parent: !!j.parent }))
+      .catch(() => ({ live: false, parent: false }));
   }
-  return liveCache;
+  return configCache;
 }
+
+/** Are real payments switched on? (false on a phone build or local dev) */
+export const paymentsLive = (): Promise<boolean> => config().then((c) => c.live);
+/** Is the Parent Pass for sale (its Stripe price is set)? */
+export const parentPassLive = (): Promise<boolean> => config().then((c) => c.parent);
 
 export type BuyResult = { demo: true } | { redirecting: true } | { error: string };
 
 /** Starts checkout. In demo mode returns { demo: true } and the caller grants the item. */
 export async function startCheckout(item: Item): Promise<BuyResult> {
-  if (!(await paymentsLive())) return { demo: true };
+  const live = item === 'parent' ? await parentPassLive() : await paymentsLive();
+  if (!live) return { demo: true };
   try {
     const r = await fetch('/api/checkout', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ item, customer: stripeCustomer() }),
+      body: JSON.stringify({ item, customer: item === 'parent' ? null : stripeCustomer() }),
     });
     const j = await r.json();
     if (!r.ok || !j.url) return { error: j.error ?? 'Checkout is not available right now. You were not charged.' };
@@ -80,9 +87,9 @@ export async function handleCheckoutReturn(): Promise<{ item: Item } | { cancell
     const r = await fetch(`/api/verify?session_id=${encodeURIComponent(paid)}`);
     const j = await r.json();
     if (!r.ok || !j.paid) return null;
-    if (j.customer) set(CUSTOMER_KEY, j.customer);
+    if (j.customer && j.item !== 'parent') set(CUSTOMER_KEY, j.customer);
     set(USED_KEY, JSON.stringify([...used, paid].slice(-50)));
-    return j.item === 'plus' || j.item === 'boost' ? { item: j.item } : null;
+    return ITEMS.includes(j.item) ? { item: j.item } : null;
   } catch {
     return null;
   }

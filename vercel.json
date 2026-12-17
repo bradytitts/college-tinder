@@ -4,7 +4,10 @@
   "installCommand": "npm install && cd app && npm ci",
   "buildCommand": "cd app && npx expo export --platform web --output-dir ../dist",
   "outputDirectory": "dist",
-  "rewrites": [{ "source": "/i/:code", "destination": "/index.html" }],
+  "rewrites": [
+    { "source": "/i/:code", "destination": "/index.html" },
+    { "source": "/parent", "destination": "/index.html" }
+  ],
   "headers": [
     { "source": "/sw.js", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },
     { "source": "/manifest.webmanifest", "headers": [{ "key": "Content-Type", "value": "application/manifest+json" }] }

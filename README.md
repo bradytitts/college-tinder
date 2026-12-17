@@ -28,6 +28,10 @@ Swipe to find a roommate for a college dorm or a shared apartment, whether you'r
   2. Tap **Instagram** or **Snapchat**: your invite link (e.g. `roomie.app/i/BRADY27`) is copied, the share menu opens, and the app shows how to add the link (Instagram **Link sticker**, Snapchat **📎**)
   3. Friends tap the story → ROOMIE opens right in their browser with the code filled in → Add to Home Screen popup
   4. Their sign-up shows "A friend invited you" with the code filled in, so the inviter gets credit
+- **🎓 Class tab:**
+  - **Invite rewards:** every 3 friends who sign up with your code = 1 free month of Roomie+ (up to 12), with a "Top inviters" leaderboard per high school and a monthly sponsor prize for #1
+  - **🗺️ Where's everyone going?** which colleges classmates picked, in school colors, for your high school or all 3. Tap a school to see who (first name + last initial). Students pick "Committed" or "Still deciding" at sign-up and can hide themselves. Sample data until the backend is connected.
+- **👨‍👩‍👧 Parent Pass ($4.99 once):** "Send to my parents" on the Me tab texts a link to a parent page (`/parent`). Free: where the student is headed, the next housing date and safety info. Paid: roommate check (verified badges, match %, what they agree on and what to talk about), every housing deadline with the portal link, and the shopping list with buy links. Phone numbers and chats are never included.
 - **Growth (win the 3 high schools first):** "Your class on ROOMIE" counts, a one-tap invite for your senior group chat, and a school ambassador sign-up
 - **Deadline-week boosts:** when a roommate deadline is 7 days away or less, the swipe screen offers a $0.99 boost
 - **⏰ Deadline reminders:** phone notifications 7, 3 and 1 day before each housing deadline (apartment seekers get lease-hunting reminders). Works in a phone-app build only. On the web app this needs web push (a server), so for now it's off there.

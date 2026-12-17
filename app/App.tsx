@@ -7,11 +7,13 @@ import { scheduleReminders } from './src/lib/reminders';
 import { modeFor } from './src/lib/season';
 import { StoreProvider, useStore } from './src/lib/store';
 import Campus from './src/screens/Campus';
+import ClassTab from './src/screens/Class';
 import Matches from './src/screens/Matches';
 import Me from './src/screens/Me';
 import Onboarding from './src/screens/Onboarding';
 import Paywall from './src/screens/Paywall';
 import { InstallGate } from './src/screens/InstallPrompt';
+import ParentView, { isParentPage } from './src/screens/ParentView';
 import Checklist from './src/screens/Checklist';
 import ShareCard from './src/screens/ShareCard';
 import School from './src/screens/School';
@@ -19,7 +21,7 @@ import Swipe from './src/screens/Swipe';
 import Verify from './src/screens/Verify';
 import { C } from './src/ui';
 
-type Tab = 'home' | 'matches' | 'school' | 'me';
+type Tab = 'home' | 'matches' | 'class' | 'school' | 'me';
 
 function Main() {
   const store = useStore();
@@ -45,7 +47,7 @@ function Main() {
     if (!loaded) return;
     (async () => {
       const r = await handleCheckoutReturn();
-      if (r && 'item' in r) {
+      if (r && 'item' in r && r.item !== 'parent') {
         if (r.item === 'plus') store.setPremium(true); else store.boost();
         setPaidNote(r.item === 'plus' ? 'Payment received. Roomie+ is on ⭐' : 'Payment received. Your boost is on 🚀');
         setTimeout(() => setPaidNote(''), 5000);
@@ -55,7 +57,7 @@ function Main() {
         setTimeout(() => setPaidNote(''), 4000);
       }
       const has = await hasPlus();
-      if (has !== null && has !== store.premium) store.setPremium(has);
+      if (has !== null && has !== store.paidPremium) store.setPremium(has);
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loaded]);
@@ -80,6 +82,7 @@ function Main() {
   const tabs: { id: Tab; icon: string; label: string }[] = [
     mode === 'housing' ? { id: 'home', icon: '🔥', label: 'Find' } : { id: 'home', icon: '🎉', label: 'Hangouts' },
     { id: 'matches', icon: '💬', label: 'Matches' },
+    { id: 'class', icon: '🎓', label: 'Class' },
     { id: 'school', icon: '🏫', label: 'Housing' },
     { id: 'me', icon: '👤', label: 'Me' },
   ];
@@ -106,6 +109,7 @@ function Main() {
             <Campus />
           ))}
         {tab === 'matches' && <Matches openId={openChat} setOpenId={setOpenChat} openPaywall={openPaywall} openShare={setShareId} openChecklist={setChecklistId} />}
+        {tab === 'class' && <ClassTab goFind={() => setTab('home')} />}
         {tab === 'school' && <School />}
         {tab === 'me' && <Me openPaywall={openPaywall} openVerify={() => setVerifyOpen(true)} />}
       </View>
@@ -132,6 +136,8 @@ function Main() {
 }
 
 export default function App() {
+  // Parents open their student's link at /parent: a separate page, no sign-up.
+  if (isParentPage()) return <ParentView />;
   return (
     <StoreProvider>
       <Main />
