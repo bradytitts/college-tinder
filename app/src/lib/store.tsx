@@ -1,6 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { Agreement } from '../data/agreement';
 import { Claim } from '../data/checklist';
+import { OpenGroup } from '../data/groups';
 import { Badges, DEMO_PROFILES, Profile } from '../data/demoProfiles';
 import { Mode } from './season';
 
@@ -29,7 +31,21 @@ export type Verification = {
   id: 'none' | 'pending' | 'approved';
 };
 
-export type Message = { from: 'me' | 'them'; text: string; at: number; kind?: 'phone' };
+export type Message = { from: 'me' | 'them'; text: string; at: number; kind?: 'phone' | 'system'; who?: string };
+
+/** A group of 3–6 for a suite or a shared apartment. Messages live under `g:<id>`. */
+export type Group = {
+  id: string;
+  name: string;
+  size: number;
+  members: string[]; // profile ids (not counting me)
+  housing: 'dorm' | 'apartment';
+  open: boolean; // listed so others can ask to join
+  invited: string[]; // asked to join, no answer yet
+  createdAt: number;
+};
+
+export const groupKey = (g: { id: string }) => `g:${g.id}`;
 
 type State = {
   me: MyProfile | null;
@@ -51,6 +67,9 @@ type State = {
   ambassador: boolean;
   referrals: Referral[]; // friends who signed up with my invite code
   freePlusUntil: number; // Roomie+ earned from invites (ms timestamp)
+  agreements: Record<string, Agreement>; // match id or group key -> roommate agreement
+  group: Group | null;
+  joinRequests: string[]; // open groups I asked to join
 };
 
 export type Sublease = { id: string; area: string; price: number; from: string; note: string; mine: boolean };
@@ -78,6 +97,9 @@ const EMPTY: State = {
   ambassador: false,
   referrals: [],
   freePlusUntil: 0,
+  agreements: {},
+  group: null,
+  joinRequests: [],
 };
 
 const KEY = 'roomie-state-v3';
@@ -92,6 +114,15 @@ type Store = Omit<State, 'premium'> & {
   freeMonthsEarned: number;
   addReferral: (name: string) => void;
   setBoardPrefs: (p: { decided?: boolean; hideFromBoard?: boolean }) => void;
+  setAgreementPick: (key: string, itemId: string, option: number) => void;
+  setAgreementNotes: (key: string, notes: string) => void;
+  signAgreement: (key: string, who: string) => void;
+  createGroup: (g: { name: string; size: number; members: string[] }) => void;
+  inviteToGroup: (profileId: string) => 'joined' | 'invited';
+  requestJoin: (openId: string) => void;
+  acceptJoinDemo: (og: OpenGroup) => void;
+  leaveGroup: () => void;
+  setGroupOpen: (open: boolean) => void;
   loaded: boolean;
   profiles: Profile[];
   swipesLeft: number;
@@ -166,6 +197,70 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           return { ...s, referrals, freePlusUntil };
         }),
       setBoardPrefs: (p) => setState((s) => (s.me ? { ...s, me: { ...s.me, ...p } } : s)),
+
+      // Roommate agreement. Any change clears signatures, so nobody is held
+      // to something they didn't sign.
+      setAgreementPick: (key, itemId, option) =>
+        setState((s) => {
+          const a = s.agreements[key] ?? { picks: {}, notes: '', signed: {}, updatedAt: 0 };
+          return { ...s, agreements: { ...s.agreements, [key]: { ...a, picks: { ...a.picks, [itemId]: option }, signed: {}, updatedAt: Date.now() } } };
+        }),
+      setAgreementNotes: (key, notes) =>
+        setState((s) => {
+          const a = s.agreements[key] ?? { picks: {}, notes: '', signed: {}, updatedAt: 0 };
+          return { ...s, agreements: { ...s.agreements, [key]: { ...a, notes, signed: {}, updatedAt: Date.now() } } };
+        }),
+      signAgreement: (key, who) =>
+        setState((s) => {
+          const a = s.agreements[key];
+          if (!a) return s;
+          let next: State = { ...s, agreements: { ...s.agreements, [key]: { ...a, signed: { ...a.signed, [who]: Date.now() } } } };
+          if (who === 'me') next = addMsg(next, key, { from: 'me', text: 'I signed our roommate agreement ✍️', at: Date.now(), kind: 'system' });
+          return next;
+        }),
+
+      // Groups (suites and shared apartments).
+      createGroup: ({ name, size, members }) =>
+        setState((s) => {
+          if (!s.me) return s;
+          const g: Group = {
+            id: `grp${Date.now()}`, name, size, members, housing: s.me.housing, open: members.length + 1 < size, invited: [], createdAt: Date.now(),
+          };
+          const first = DEMO_PROFILES.find((p) => p.id === members[0]);
+          let next: State = { ...s, group: g };
+          next = addMsg(next, groupKey(g), { from: 'them', who: 'ROOMIE', text: `${name} is set up. Plan the room, split the list and make your agreement here.`, at: Date.now(), kind: 'system' });
+          if (first) next = addMsg(next, groupKey(g), { from: 'them', who: first.name, text: 'Hey everyone 👋 so hyped for this', at: Date.now() + 1 });
+          return next;
+        }),
+      // Demo: people who already like you (or matched you) accept right away.
+      inviteToGroup: (profileId) => {
+        const p = DEMO_PROFILES.find((x) => x.id === profileId);
+        const accepts = !!p && (p.likesYou || state.matches.includes(profileId));
+        setState((s) => {
+          if (!s.group || s.group.members.includes(profileId)) return s;
+          if (!accepts) return { ...s, group: { ...s.group, invited: [...s.group.invited, profileId] } };
+          const members = [...s.group.members, profileId];
+          const g = { ...s.group, members, open: s.group.open && members.length + 1 < s.group.size, invited: s.group.invited.filter((x) => x !== profileId) };
+          return addMsg({ ...s, group: g }, groupKey(g), { from: 'them', who: p!.name, text: `Thanks for the invite! I’m in 🙌`, at: Date.now(), kind: 'system' });
+        });
+        return accepts ? 'joined' : 'invited';
+      },
+      requestJoin: (openId) => setState((s) => (s.joinRequests.includes(openId) ? s : { ...s, joinRequests: [...s.joinRequests, openId] })),
+      acceptJoinDemo: (og) =>
+        setState((s) => {
+          const g: Group = {
+            id: og.id, name: og.name.replace(' (sample)', ''), size: og.size, members: og.members, housing: og.housing,
+            open: og.members.length + 1 < og.size, invited: [], createdAt: Date.now(),
+          };
+          const host = DEMO_PROFILES.find((p) => p.id === og.members[0]);
+          return addMsg(
+            { ...s, group: g, joinRequests: s.joinRequests.filter((x) => x !== og.id) },
+            groupKey(g),
+            { from: 'them', who: host?.name ?? 'ROOMIE', text: `Welcome to the group! 🎉`, at: Date.now(), kind: 'system' },
+          );
+        }),
+      leaveGroup: () => setState((s) => ({ ...s, group: null })),
+      setGroupOpen: (open) => setState((s) => (s.group ? { ...s, group: { ...s.group, open } } : s)),
       loaded,
       profiles: DEMO_PROFILES.filter((p) => !state.blocked.includes(p.id)),
       swipesLeft,

@@ -80,7 +80,9 @@ export default function ParentView() {
             <NextDate s={snap} />
             {unlocked ? (
               <>
+                {snap.group && <GroupCard s={snap} />}
                 <RoommateCheck s={snap} />
+                <AgreementCard s={snap} />
                 {snap.housing === 'dorm' && <AllDeadlines s={snap} />}
                 <ShoppingList s={snap} />
               </>
@@ -166,6 +168,7 @@ function NextDate({ s }: { s: ParentSnapshot }) {
 function Locked({ onUnlock, busy, live, name }: { onUnlock: () => void; busy: boolean; live: boolean; name: string }) {
   const items = [
     ['🛡️', 'Roommate check', `Who ${name} matched with, their verified badges, and how well their habits line up.`],
+    ['📝', 'Roommate agreement', 'What they agreed on: quiet hours, guests, cleaning, sharing, and who signed.'],
     ['📅', 'Every housing deadline', 'All the key dates and the housing portal link, in one place.'],
     ['🛒', 'Who’s bringing what', 'The dorm shopping list the roommates split, with buy links.'],
   ];
@@ -280,6 +283,55 @@ function Safety() {
       ].map((t) => (
         <Text key={t} style={[T.sub, { marginTop: 6 }]}>• {t}</Text>
       ))}
+    </Card>
+  );
+}
+
+function GroupCard({ s }: { s: ParentSnapshot }) {
+  const g = s.group!;
+  return (
+    <Card>
+      <Text style={T.h2}>👥 {g.name}</Text>
+      <Text style={[T.sub, { marginTop: 2 }]}>{g.members.length + 1} of {g.size} people</Text>
+      {g.members.map((m) => (
+        <View key={m.name} style={{ marginTop: 10 }}>
+          <Text style={[T.body, { fontWeight: '700' }]}>{m.name}</Text>
+          <BadgeList b={m.badges} />
+        </View>
+      ))}
+    </Card>
+  );
+}
+
+function AgreementCard({ s }: { s: ParentSnapshot }) {
+  const a = s.agreement;
+  if (!a) {
+    return (
+      <Card>
+        <Text style={T.h2}>📝 Roommate agreement</Text>
+        <Text style={[T.sub, { marginTop: 4 }]}>Not made yet. It’s in every ROOMIE chat: quiet hours, guests, cleaning and sharing, signed by everyone.</Text>
+      </Card>
+    );
+  }
+  const sections = [...new Set(a.items.map((i) => i.section))];
+  const allSigned = a.signed.length === a.everyone.length;
+  return (
+    <Card>
+      <Text style={T.h2}>📝 Roommate agreement</Text>
+      <Text style={[T.sub, { marginTop: 2 }]}>
+        With {a.with} · {allSigned ? 'signed by everyone ✓' : `signed by ${a.signed.length} of ${a.everyone.length}`}
+      </Text>
+      {sections.map((sec) => (
+        <View key={sec} style={{ marginTop: 10 }}>
+          <Text style={[T.h3, { color: C.gold }]}>{sec}</Text>
+          {a.items.filter((i) => i.section === sec).map((i) => (
+            <Text key={i.prompt} style={[T.body, { marginTop: 3 }]}>
+              <Text style={{ color: C.sub }}>{i.prompt}: </Text>{i.answer}
+            </Text>
+          ))}
+        </View>
+      ))}
+      {a.notes ? <Text style={[T.body, { marginTop: 10 }]}><Text style={{ color: C.sub }}>Notes: </Text>{a.notes}</Text> : null}
     </Card>
   );
 }

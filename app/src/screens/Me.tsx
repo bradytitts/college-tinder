@@ -155,7 +155,10 @@ function ParentPassCard() {
   const me = store.me!;
   const send = async () => {
     const matched = store.matches.map((id) => store.profiles.find((p) => p.id === id)).filter((p): p is NonNullable<typeof p> => !!p);
-    const link = parentLink(buildSnapshot(me, store.myBadges, matched, store.checklists));
+    const groupMembers = (store.group?.members ?? []).map((id) => store.profiles.find((p) => p.id === id)).filter((p): p is NonNullable<typeof p> => !!p);
+    const link = parentLink(
+      buildSnapshot(me, store.myBadges, matched, store.checklists, { agreements: store.agreements, group: store.group, groupMembers }),
+    );
     const message = `Here's my ROOMIE page with my housing deadlines, my roommate's verified badges and what I need for my dorm: ${link}`;
     try {
       const r = await Share.share({ message });
@@ -172,7 +175,7 @@ function ParentPassCard() {
         They get a page with your deadlines, your roommate’s verified badges and your dorm shopping list, so they stop asking 😅
         Parents can unlock everything with a Parent Pass ({PRICE_PARENT} once).
       </Text>
-      <Text style={[T.sub, { marginBottom: 8, fontSize: 12 }]}>Shares first names, schools, badges and your list. Never phone numbers or chats.</Text>
+      <Text style={[T.sub, { marginBottom: 8, fontSize: 12 }]}>Shares first names, schools, badges, your group, your roommate agreement and your list. Never phone numbers or chats.</Text>
       <Button title="📲 Send to my parents" kind="ghost" onPress={send} />
       {note ? <Text style={[T.sub, { marginTop: 6, color: C.good }]}>{note}</Text> : null}
     </Card>

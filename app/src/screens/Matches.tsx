@@ -6,6 +6,9 @@ import { inPool } from '../lib/pool';
 import { useStore } from '../lib/store';
 import { Avatar, Button, C, Card, T } from '../ui';
 import { ProfileCard } from './Swipe';
+import AgreementScreen, { agreementStatus } from './Agreement';
+import GroupsView from './Groups';
+import { itemsFor } from '../data/agreement';
 
 export default function Matches({
   openId,
@@ -27,11 +30,33 @@ export default function Matches({
     (p) => p.likesYou && inPool(me, p) && !store.swipes[p.id],
   );
 
+  const [view, setView] = useState<'matches' | 'group'>('matches');
+
   if (openId)
     return <Chat id={openId} onBack={() => setOpenId(null)} onShare={() => openShare(openId)} onChecklist={() => openChecklist(openId)} />;
 
+  const seg = (
+    <View style={{ flexDirection: 'row', backgroundColor: C.card, borderRadius: 12, padding: 3, margin: 16, marginBottom: 8 }}>
+      {(['matches', 'group'] as const).map((v) => (
+        <Pressable key={v} onPress={() => setView(v)} style={{ flex: 1, paddingVertical: 9, borderRadius: 10, backgroundColor: view === v ? C.brand : 'transparent' }}>
+          <Text style={{ color: C.text, textAlign: 'center', fontWeight: '700' }}>
+            {v === 'matches' ? `💬 Matches${matches.length ? ` (${matches.length})` : ''}` : `👥 ${store.group ? store.group.name : 'Group'}`}
+          </Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+  if (view === 'group')
+    return (
+      <View style={{ flex: 1 }}>
+        {seg}
+        <GroupsView openPaywall={openPaywall} />
+      </View>
+    );
+
   return (
-    <ScrollView contentContainerStyle={{ padding: 16 }}>
+    <ScrollView contentContainerStyle={{ padding: 16, paddingTop: 0 }}>
+      <View style={{ marginHorizontal: -16 }}>{seg}</View>
       <Text style={[T.h2, { marginBottom: 10 }]}>Liked you</Text>
       <Card>
         {likedYou.length === 0 ? (
@@ -95,6 +120,9 @@ function Chat({ id, onBack, onShare, onChecklist }: { id: string; onBack: () => 
   const [confirmShare, setConfirmShare] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
   const [safety, setSafety] = useState(false);
+  const [agreementOpen, setAgreementOpen] = useState(false);
+  const people = [{ id: 'me', name: 'You', answers: store.me!.answers }, { id: p.id, name: p.name, answers: p.answers }];
+  const agr = agreementStatus(store.agreements[id], itemsFor(store.me!.housing), people);
   const alreadyShared = msgs.some((m) => m.kind === 'phone');
 
   const send = () => {
@@ -119,7 +147,10 @@ function Chat({ id, onBack, onShare, onChecklist }: { id: string; onBack: () => 
             <Text style={[T.sub, { color: C.gold }]}>@{p.instagram}</Text>
           </Pressable>
         )}
-        <Pressable onPress={onChecklist} style={{ padding: 6, marginLeft: 8 }} accessibilityLabel="Who's bringing what">
+        <Pressable onPress={() => setAgreementOpen(true)} style={{ padding: 6, marginLeft: 8 }} accessibilityLabel="Roommate agreement">
+          <Text style={{ fontSize: 18 }}>📝</Text>
+        </Pressable>
+        <Pressable onPress={onChecklist} style={{ padding: 6, marginLeft: 4 }} accessibilityLabel="Who's bringing what">
           <Text style={{ fontSize: 18 }}>🛒</Text>
         </Pressable>
         <Pressable onPress={onShare} style={{ padding: 6, marginLeft: 4 }} accessibilityLabel="Post our match">
@@ -158,6 +189,18 @@ function Chat({ id, onBack, onShare, onChecklist }: { id: string; onBack: () => 
             </Card>
           </Pressable>
         )}
+        {msgs.length >= 1 && !agr.allSigned && (
+          <Pressable onPress={() => setAgreementOpen(true)}>
+            <Card style={{ borderColor: C.brand }}>
+              <Text style={T.h3}>📝 {agr.decided === 0 ? 'Make a roommate agreement' : `Roommate agreement · ${agr.decided}/${agr.total} decided`}</Text>
+              <Text style={T.sub}>
+                {agr.decided === 0
+                  ? `Agree on quiet hours, guests, cleaning and sharing with ${p.name} before move-in. Takes 3 minutes.`
+                  : agr.complete ? `Ready to sign. ${agr.signedBy.length}/2 signed.` : 'Pick up where you left off.'}
+              </Text>
+            </Card>
+          </Pressable>
+        )}
         {showProfile && <ProfileCard profile={p} score={compatibility(store.me!.answers, p.answers)} />}
         {msgs.map((m, i) => (
           <View
@@ -173,6 +216,7 @@ function Chat({ id, onBack, onShare, onChecklist }: { id: string; onBack: () => 
             }}
           >
             <Text style={{ color: m.from === 'me' ? '#fff' : C.text, fontSize: 15 }}>
+              {m.who && m.from === 'them' ? <Text style={{ fontWeight: '700', color: C.gold }}>{m.who}: </Text> : null}
               {m.kind === 'phone' ? '📱 ' : ''}
               {m.text}
             </Text>
@@ -211,6 +255,9 @@ function Chat({ id, onBack, onShare, onChecklist }: { id: string; onBack: () => 
           <Button title="Send" onPress={send} style={{ paddingVertical: 10 }} />
         </View>
       </View>
+      {agreementOpen && (
+        <AgreementScreen agreementKey={id} people={people} housing={store.me!.housing} title={`You & ${p.name}`} onClose={() => setAgreementOpen(false)} />
+      )}
     </View>
   );
 }

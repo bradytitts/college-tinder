@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roommate agreement · ROOMIE</title>
+<style>
+  body { margin: 0; background: #f4f2f7; color: #17151d; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; line-height: 1.45; }
+  main { max-width: 720px; margin: 24px auto; background: #fff; padding: 36px 40px; border-radius: 12px; box-shadow: 0 2px 12px rgba(0,0,0,.08); }
+  .logo { font-weight: 900; letter-spacing: 5px; color: #6A1FE0; font-size: 14px; }
+  h1 { font-size: 28px; margin: 6px 0 2px; }
+  .sub { color: #5b5566; margin: 0 0 22px; }
+  h2 { font-size: 15px; text-transform: uppercase; letter-spacing: 1px; color: #6A1FE0; margin: 22px 0 6px; border-bottom: 2px solid #eee; padding-bottom: 4px; }
+  table { width: 100%; border-collapse: collapse; }
+  td { padding: 7px 0; border-bottom: 1px solid #eee; vertical-align: top; }
+  td:first-child { width: 50%; color: #5b5566; padding-right: 12px; }
+  td:last-child { font-weight: 600; }
+  .notes { white-space: pre-wrap; background: #faf9fc; border: 1px solid #eee; border-radius: 8px; padding: 10px 12px; }
+  .sigs { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 22px; margin-top: 18px; }
+  .sig { border-top: 1.5px solid #17151d; padding-top: 6px; font-size: 14px; }
+  .sig b { display: block; }
+  .ok { color: #188a52; }
+  .btn { display: inline-block; background: #6A1FE0; color: #fff; border: 0; padding: 12px 20px; border-radius: 10px; font-weight: 700; font-size: 15px; cursor: pointer; margin-top: 24px; }
+  .foot { color: #8a8494; font-size: 12px; margin-top: 26px; }
+  .empty { text-align: center; padding: 40px 0; }
+  @media print { body { background: #fff; } main { box-shadow: none; margin: 0; padding: 0; } .btn { display: none; } }
+</style>
+</head>
+<body>
+<main id="doc"><div class="empty">Open this page from the 📝 Roommate agreement screen in ROOMIE.</div></main>
+<script>
+  // Data comes from the app in the link after "#", so it never reaches a server.
+  function decode(s) {
+    var bin = atob(s.replace(/-/g, '+').replace(/_/g, '/'));
+    return new TextDecoder().decode(Uint8Array.from(bin, function (c) { return c.charCodeAt(0); }));
+  }
+  function el(tag, text, cls) { var e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; }
+  var m = location.hash.match(/[#&]d=([A-Za-z0-9_-]+)/);
+  var d = null;
+  try { d = m ? JSON.parse(decode(m[1])) : null; } catch (e) { d = null; }
+  if (d && Array.isArray(d.items)) {
+    var doc = document.getElementById('doc'); doc.textContent = '';
+    doc.appendChild(el('div', 'ROOMIE', 'logo'));
+    doc.appendChild(el('h1', 'Roommate agreement'));
+    var when = new Date(d.at).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' });
+    doc.appendChild(el('p', (d.names || []).join(', ') + ' · ' + (d.title || '') + ' · ' + when, 'sub'));
+    var section = null, table = null;
+    d.items.forEach(function (it) {
+      if (it.section !== section) {
+        section = it.section; doc.appendChild(el('h2', section));
+        table = el('table'); doc.appendChild(table);
+      }
+      var tr = el('tr'); tr.appendChild(el('td', it.prompt)); tr.appendChild(el('td', it.answer)); table.appendChild(tr);
+    });
+    if (d.notes) { doc.appendChild(el('h2', 'Anything else')); doc.appendChild(el('div', d.notes, 'notes')); }
+    doc.appendChild(el('h2', 'Signatures'));
+    var sigs = el('div', null, 'sigs');
+    var signed = {}; (d.signed || []).forEach(function (s) { signed[s.name] = s.at; });
+    (d.names || []).forEach(function (n) {
+      var s = el('div', null, 'sig'); s.appendChild(el('b', n));
+      s.appendChild(signed[n] ? el('span', '✓ Signed in ROOMIE on ' + new Date(signed[n]).toLocaleDateString(), 'ok') : el('span', 'Sign here: ____________'));
+      sigs.appendChild(s);
+    });
+    doc.appendChild(sigs);
+    var b = el('button', '🖨️ Print or save as PDF', 'btn'); b.onclick = function () { window.print(); }; doc.appendChild(b);
+    doc.appendChild(el('p', 'Made with ROOMIE. This agreement is between roommates; your dorm’s or landlord’s rules come first.', 'foot'));
+  }
+</script>
+</body>
+</html>

@@ -5,14 +5,16 @@
 // updates. With a real backend this becomes a live parent login.
 //
 // Shared: first names, schools, plans, verified badges, compatibility, the
+// group, the roommate agreement and the
 // shopping list. Never: phone numbers, Instagram, chats.
+import { Agreement, itemsFor } from '../data/agreement';
 import { Claim } from '../data/checklist';
 import { Badges, Profile } from '../data/demoProfiles';
 import { QUIZ } from '../data/quiz';
 import { Path } from '../data/schools';
 import { compatibility } from './compat';
 import { INVITE_BASE_URL } from './invite';
-import { MyProfile } from './store';
+import { Group, MyProfile } from './store';
 import { Term } from './season';
 
 export type ParentRoommate = {
@@ -41,6 +43,14 @@ export type ParentSnapshot = {
   badges: Badges;
   roommates: ParentRoommate[];
   list?: { roommate: string; claims: Record<string, Claim> };
+  group?: { name: string; size: number; members: { name: string; badges: Badges }[] };
+  agreement?: {
+    with: string;
+    items: { section: string; prompt: string; answer: string }[];
+    notes: string;
+    signed: { name: string; at: number }[];
+    everyone: string[];
+  };
   at: number;
 };
 
@@ -54,6 +64,7 @@ export function buildSnapshot(
   badges: Badges,
   matches: Profile[],
   checklists: Record<string, Record<string, Claim>>,
+  extra: { agreements?: Record<string, Agreement>; group?: Group | null; groupMembers?: Profile[] } = {},
 ): ParentSnapshot {
   const roommates = matches.slice(0, 3).map((p) => {
     const same: string[] = [];
@@ -68,6 +79,26 @@ export function buildSnapshot(
     return { name: p.name, schoolId: p.schoolId, badges: p.badges, score: compatibility(me.answers, p.answers), same, differ };
   });
   const withList = matches.find((p) => checklists[p.id] && Object.keys(checklists[p.id]).length > 0);
+
+  // Roommate agreement: the group's if there is one, else the first match's.
+  const agreements = extra.agreements ?? {};
+  const items = itemsFor(me.housing);
+  const textOf = (a: Agreement, withName: string, people: { id: string; name: string }[]) => ({
+    with: withName,
+    items: items.filter((i) => a.picks[i.id] !== undefined).map((i) => ({ section: i.section, prompt: i.prompt, answer: i.options[a.picks[i.id]] })),
+    notes: a.notes,
+    signed: people.filter((p) => a.signed[p.id]).map((p) => ({ name: p.name, at: a.signed[p.id] })),
+    everyone: people.map((p) => p.name),
+  });
+  let agreement: ParentSnapshot['agreement'];
+  const g = extra.group;
+  const gm = extra.groupMembers ?? [];
+  if (g && agreements[`g:${g.id}`]) {
+    agreement = textOf(agreements[`g:${g.id}`], g.name, [{ id: 'me', name: me.name }, ...gm.map((p) => ({ id: p.id, name: p.name }))]);
+  } else {
+    const m = matches.find((p) => agreements[p.id]);
+    if (m) agreement = textOf(agreements[m.id], m.name, [{ id: 'me', name: me.name }, { id: m.id, name: m.name }]);
+  }
   return {
     v: 1,
     name: me.name,
@@ -85,6 +116,8 @@ export function buildSnapshot(
     badges,
     roommates,
     list: withList ? { roommate: withList.name, claims: checklists[withList.id] } : undefined,
+    group: g ? { name: g.name, size: g.size, members: gm.map((p) => ({ name: p.name, badges: p.badges })) } : undefined,
+    agreement: agreement && agreement.items.length > 0 ? agreement : undefined,
     at: Date.now(),
   };
 }
