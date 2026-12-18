@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
-import { HousingType } from '../data/demoProfiles';
+import { GENDERS, Gender, HousingType, RoomWith } from '../data/demoProfiles';
 import { Answers, QUIZ } from '../data/quiz';
 import {
   AREAS,
@@ -29,6 +29,8 @@ export default function Onboarding() {
   const [step, setStep] = useState(0);
   const [name, setName] = useState('');
   const [age, setAge] = useState('');
+  const [gender, setGender] = useState<Gender | null>(null);
+  const [roomWith, setRoomWith] = useState<RoomWith>('same');
   const [highSchool, setHighSchool] = useState<HighSchool | null>(null);
   const [classYear, setClassYear] = useState<number | null>(null);
   const [path, setPath] = useState<Path | null>(null);
@@ -87,7 +89,7 @@ export default function Onboarding() {
   const focusHint = path === 'college' ? 'e.g. Nursing' : path === 'working' ? 'e.g. Working at a restaurant' : 'e.g. Welding';
 
   const canNext = [
-    name.trim().length > 0 && ageNum >= 17 && ageNum < 100 && !!highSchool && !!classYear,
+    name.trim().length > 0 && ageNum >= 17 && ageNum < 100 && !!gender && !!highSchool && !!classYear,
     !!path && schoolChosen && focus.trim().length > 0 && !!effectiveHousing,
     effectiveHousing === 'dorm'
       ? !!term && (!college || dorms.length > 0)
@@ -104,6 +106,8 @@ export default function Onboarding() {
     const p: MyProfile = {
       name: name.trim(),
       age: ageNum,
+      gender: gender!,
+      roomWith,
       highSchool: highSchool!,
       classYear: classYear!,
       path: path!,
@@ -150,6 +154,20 @@ export default function Onboarding() {
           <Field label="First name" value={name} onChangeText={setName} placeholder="Your first name" />
           <Field label="Age" value={age} onChangeText={setAge} keyboardType="number-pad" placeholder="17+" maxLength={2} />
           {age !== '' && ageNum < 17 && <Text style={{ color: C.bad, marginBottom: 10 }}>You must be 17 or older to join.</Text>}
+          <Text style={[T.h3, { marginBottom: 8 }]}>I’m a</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginBottom: 10 }}>
+            {GENDERS.map((g) => (
+              <Chip
+                key={g.id}
+                label={g.label}
+                on={gender === g.id}
+                onPress={() => {
+                  setGender(g.id);
+                  setRoomWith(g.id === 'nb' ? 'any' : 'same');
+                }}
+              />
+            ))}
+          </View>
           <Text style={[T.h3, { marginBottom: 8 }]}>High school</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginBottom: 10 }}>
             {HIGH_SCHOOLS.map((h) => (
@@ -198,6 +216,10 @@ export default function Onboarding() {
             </>
           )}
           {path && path !== 'college' && <Text style={T.sub}>You’ll match with people looking to share an apartment.</Text>}
+
+          {gender && effectiveHousing && (
+            <RoomWithPicker gender={gender} value={roomWith} onChange={setRoomWith} housing={effectiveHousing} />
+          )}
         </>
       )}
 
@@ -288,5 +310,34 @@ export default function Onboarding() {
         />
       </View>
     </ScrollView>
+  );
+}
+
+// Who can be my roommate? Shared with the Me tab.
+export function RoomWithPicker({
+  gender,
+  value,
+  onChange,
+  housing,
+}: {
+  gender: Gender;
+  value: RoomWith;
+  onChange: (v: RoomWith) => void;
+  housing: HousingType;
+}) {
+  const same = GENDERS.find((g) => g.id === gender)!.plural;
+  return (
+    <>
+      <Text style={[T.h3, { marginTop: 14, marginBottom: 8 }]}>Who can be your roommate?</Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+        <Chip label={`${same} only`} on={value === 'same'} onPress={() => onChange('same')} />
+        <Chip label="Any gender" on={value === 'any'} onPress={() => onChange('any')} />
+      </View>
+      <Text style={[T.sub, { marginBottom: 10 }]}>
+        {housing === 'dorm'
+          ? 'Most dorms are single-gender. Pick “Any gender” only if your school has gender-inclusive housing.'
+          : 'Apartments can be any mix. You’ll only see people who are OK with you too.'}
+      </Text>
+    </>
   );
 }

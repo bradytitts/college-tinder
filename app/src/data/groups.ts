@@ -19,8 +19,12 @@ const F27: Term = { season: 'Fall', year: 2027 };
 
 export const OPEN_GROUPS: OpenGroup[] = [
   {
-    id: 'og1', name: 'Suite squad (sample)', size: 4, members: ['d2', 'd3'], housing: 'dorm', schoolId: 'lsu', term: F27,
-    blurb: 'Looking for 2 more for a 4-person suite. Quiet on school nights, fun on weekends.',
+    id: 'og1', name: 'Suite squad (sample)', size: 4, members: ['d2'], housing: 'dorm', schoolId: 'lsu', term: F27,
+    blurb: 'Guys’ suite. Looking for 3 more for a 4-person suite. Quiet on school nights, fun on weekends.',
+  },
+  {
+    id: 'og4', name: 'Girls’ suite (sample)', size: 4, members: ['d3', 'd4'], housing: 'dorm', schoolId: 'lsu', term: F27,
+    blurb: 'Looking for 2 more for a 4-person suite. Clean, chill, game days together.',
   },
   {
     id: 'og2', name: 'Baton Rouge house (sample)', size: 3, members: ['a4'], housing: 'apartment', area: 'Baton Rouge',

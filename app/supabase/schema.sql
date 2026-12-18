@@ -5,6 +5,8 @@ create table profiles (
   id uuid primary key references auth.users on delete cascade,
   first_name text not null,
   birth_year int not null,
+  gender text not null,                -- 'guy' | 'girl' | 'nb'
+  room_with text not null default 'same', -- 'same' = same gender only, 'any' = any gender (both people must agree)
   high_school text not null,
   class_year int not null,             -- e.g. 2027
   path text not null,                  -- 'college' | 'community' | 'trade' | 'working'

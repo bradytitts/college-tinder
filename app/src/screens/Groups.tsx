@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
-import { Profile } from '../data/demoProfiles';
+import { Profile, genderOk } from '../data/demoProfiles';
 import { GROUP_SIZES, OPEN_GROUPS, OpenGroup } from '../data/groups';
 import { getCollege } from '../data/schools';
 import { Answers } from '../data/quiz';
@@ -119,6 +119,9 @@ function OpenGroups() {
   const me = store.me!;
   const groups = OPEN_GROUPS.filter((og) => {
     if (og.housing !== me.housing || og.members.some((id) => store.blocked.includes(id))) return false;
+    // Everyone already in the group has to fit your roommate choice (and you theirs).
+    const members = og.members.map((id) => store.profiles.find((p) => p.id === id));
+    if (members.some((p) => !p || !genderOk(me, p))) return false;
     if (og.housing === 'dorm') return og.schoolId === me.schoolId && !!me.term && !!og.term && termLabel(og.term) === termLabel(me.term);
     return og.area === me.area;
   });

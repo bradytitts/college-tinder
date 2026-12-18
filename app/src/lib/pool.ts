@@ -1,8 +1,8 @@
 // Who shows up in your swipe deck.
-import { Profile } from '../data/demoProfiles';
+import { Profile, genderOk } from '../data/demoProfiles';
 import { moveInDate, termLabel } from './season';
 
-type Matchable = Pick<Profile, 'housing' | 'schoolId' | 'schoolName' | 'term' | 'area' | 'budget' | 'moveIn'>;
+type Matchable = Pick<Profile, 'gender' | 'roomWith' | 'housing' | 'schoolId' | 'schoolName' | 'term' | 'area' | 'budget' | 'moveIn'>;
 
 const schoolKey = (p: Matchable) => p.schoolId ?? (p.schoolName ?? '').trim().toLowerCase();
 
@@ -13,6 +13,7 @@ const monthIndex = (ym: string) => {
 
 export function inPool(me: Matchable, other: Matchable): boolean {
   if (me.housing !== other.housing) return false;
+  if (!genderOk(me, other)) return false;
   if (me.housing === 'dorm') {
     return !!me.term && !!other.term && schoolKey(me) !== '' && schoolKey(me) === schoolKey(other) && termLabel(me.term) === termLabel(other.term);
   }

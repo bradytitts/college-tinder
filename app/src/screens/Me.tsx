@@ -4,6 +4,7 @@ import * as Clipboard from 'expo-clipboard';
 import { buildSnapshot, parentLink } from '../lib/parentLink';
 import { getCollege, schoolDisplayName } from '../data/schools';
 import { colorsFor } from '../data/schoolColors';
+import { RoomWithPicker } from './Onboarding';
 import { monthLabel, moveInFor } from '../lib/pool';
 import { Mode, modeFor, switchDate, termLabel } from '../lib/season';
 import { inviteLink } from '../lib/invite';
@@ -63,6 +64,12 @@ export default function Me({ openPaywall, openVerify }: { openPaywall: () => voi
         <Text style={[T.body, { textAlign: 'center' }]}>{me.bio}</Text>
         <Text style={[T.sub, { marginTop: 10 }]}>📱 {me.phone} (private) {me.instagram ? `· @${me.instagram}` : ''}</Text>
       </Card>
+
+      {me.gender && (
+        <Card>
+          <RoomWithPicker gender={me.gender} value={me.roomWith ?? 'same'} housing={me.housing} onChange={(v) => store.saveProfile({ ...me, roomWith: v })} />
+        </Card>
+      )}
 
       {!store.isVerified && (
         <Card style={{ borderColor: C.gold }}>

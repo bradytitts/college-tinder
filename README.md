@@ -10,7 +10,7 @@ Swipe to find a roommate for a college dorm or a shared apartment, whether you'r
 
 ## What works now (demo build)
 - **📲 Add to Home Screen popup** the first time someone opens ROOMIE in a phone browser, with an animated iPhone walkthrough ([watch it](docs/screenshots/add-to-home-screen.gif)): ••• → Share → Add to Home Screen → Open as Web App → Add. Android gets an **Install** button (Chrome) or steps. People who open the link inside Instagram, Snapchat or TikTok are told to open it in Safari or Chrome first, because those apps' built-in browsers can't add to the Home Screen. It can be reopened from the Me tab.
-- **Sign-up:** name, age (17+), high school, **class of** (2026/2027/2028), then **your plan**:
+- **Sign-up:** name, age (17+), **guy / girl / nonbinary**, high school, **class of** (2026/2027/2028), then **your plan**:
   - 🎓 4-year college → pick the school → **dorm** (semester + ranked dorm picks) or **shared apartment**
   - **Any school in the US:** quick chips for the local schools, plus a search box over all ~5,700 US colleges, community colleges and trade schools (US Department of Education list). Nicknames and typos work ("bama", "ole miss", "UT Austin", "texas a&m", "univeristy of alabama"), and a state at the end narrows it ("columbia sc").
   - **✨ ROOMIE AI:** when the search isn't sure, one tap asks Claude what the student meant ("the u miami" → University of Miami). Turned on by adding an Anthropic API key in Vercel (see below); without it that button just doesn't show.
@@ -23,6 +23,7 @@ Swipe to find a roommate for a college dorm or a shared apartment, whether you'r
   3. ID check: photo of student ID or acceptance letter plus a selfie, reviewed by a person
 
   Phone plus (school email or ID) = gold **✓ VERIFIED** badge, and verified profiles are shown first.
+- **Roommate gender:** everyone picks "Guys only" / "Girls only" (the default, since most dorms are single-gender) or "Any gender" (apartments, gender-inclusive housing). Two people only see each other if both choices fit. Changeable in the Me tab; people who signed up before this get asked once.
 - **Swipe:** dorm seekers see the same school and semester; apartment seekers see the same area, a budget within $300 and a move-in within 2 months
 - **Matches and chat:** "Share my number" only inside a match; **⋯ menu to report or block**
 - **📸 Post your match → friends join:** the loop that advertises the app

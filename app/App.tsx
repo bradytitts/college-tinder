@@ -11,6 +11,7 @@ import ClassTab from './src/screens/Class';
 import Matches from './src/screens/Matches';
 import Me from './src/screens/Me';
 import Onboarding from './src/screens/Onboarding';
+import GenderPrompt from './src/screens/GenderPrompt';
 import Paywall from './src/screens/Paywall';
 import { InstallGate } from './src/screens/InstallPrompt';
 import ParentView, { isParentPage } from './src/screens/ParentView';
@@ -70,6 +71,7 @@ function Main() {
     );
   }
   if (!store.me) return <Onboarding />;
+  if (!store.me.gender) return <GenderPrompt />;
   // Phone verification is required before using the app. The screen stays
   // open after the phone step so people can also verify their school email.
   const needsPhone = !store.verification.phone;
