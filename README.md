@@ -59,8 +59,10 @@ npx expo start --web   # open in a browser
 npx expo start         # or scan the QR code with the Expo Go app
 ```
 
-## Put it online (free)
-Deploy the whole repo to **Vercel** (vercel.com → Add New Project → import this GitHub repo → Deploy). `vercel.json` already builds the web app, serves the payment functions in `api/`, and makes invite links like `/i/BRADY27` work. Step by step: [docs/GETTING_PAID.md](docs/GETTING_PAID.md).
+## Put it online
+**Railway (recommended):** New Project → Deploy from GitHub repo → **college-tinder** → Generate Domain. `railway.json` and `server.js` handle the rest. Steps and keys: [docs/RAILWAY.md](docs/RAILWAY.md).
+
+Vercel also works (`vercel.json`), see [docs/GETTING_PAID.md](docs/GETTING_PAID.md).
 
 ## Before launch
 

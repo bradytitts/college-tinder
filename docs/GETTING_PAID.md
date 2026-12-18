@@ -60,7 +60,7 @@ Every time code is pushed to GitHub, Vercel rebuilds the site.
 - Secret key: **Developers → API keys → Secret key → Reveal**, then copy.
 - Price IDs: **Product catalog →** click the product **→** in Pricing, the price row's **⋯ → Copy price ID**.
 
-**Where to paste them:** Vercel → your project → **Settings** (top menu) → **Environment Variables** (left side).
+**Where to paste them:** on Railway, the service's **Variables** tab ([docs/RAILWAY.md](RAILWAY.md)). On Vercel: → your project → **Settings** (top menu) → **Environment Variables** (left side).
 Type the name in **Key**, paste in **Value**, click **Add Another** for the next one, leave all three
 environments checked, and **Save**. Add these:
 

@@ -2,9 +2,13 @@
   "name": "roomie-site",
   "private": true,
   "type": "module",
-  "description": "Hosting for the ROOMIE web app and its payment functions (api/). The app itself is in app/.",
+  "description": "Hosting for the ROOMIE web app and its server code (api/). The app itself is in app/. Railway: npm run build, then npm start.",
   "engines": {
-    "node": ">=20"
+    "node": "22.x"
+  },
+  "scripts": {
+    "build": "cd app && npm ci && npx expo export --platform web --output-dir ../dist",
+    "start": "node server.js"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.22.0",
