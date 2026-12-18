@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dorm shopping list · ROOMIE</title>
+<meta property="og:title" content="My dorm shopping list 🛒">
+<meta property="og:description" content="Everything I need for move-in, with links to buy.">
+<style>
+  /* Parent-friendly shopping page. The app sends a link like
+     list.html?n=Brady&s=LSU&d=Spruce%20Hall&i=sheets,topper,fridge */
+  :root { --bg:#0A0A0D; --card:#17151D; --line:#2E2A38; --text:#F5F3F7; --sub:#A39DAF; --purple:#8B3DFF; --gold:#F2C230; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; line-height:1.45; }
+  main { max-width: 560px; margin: 0 auto; padding: 32px 18px 48px; }
+  .logo { color: var(--gold); font-weight: 900; letter-spacing: 5px; font-size: 22px; }
+  h1 { font-size: 28px; margin: 18px 0 4px; }
+  .sub { color: var(--sub); margin: 0 0 22px; }
+  .item { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; margin-bottom: 10px; display:flex; align-items:center; gap:12px; }
+  .item input { width: 22px; height: 22px; accent-color: var(--purple); }
+  .item .name { flex: 1; font-weight: 600; }
+  .item.done .name { text-decoration: line-through; color: var(--sub); }
+  .item a { color: var(--gold); text-decoration: none; font-weight: 700; margin-left: 10px; white-space: nowrap; }
+  .note { color: var(--sub); font-size: 13px; margin-top: 22px; }
+  .cta { display:block; text-align:center; background: var(--purple); color:#fff; padding: 14px; border-radius: 14px; font-weight: 800; text-decoration:none; margin-top: 24px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="logo">ROOMIE</div>
+  <h1 id="title">Dorm shopping list</h1>
+  <p class="sub" id="where"></p>
+  <div id="list"></div>
+  <p class="note">Tip: dorm beds are usually Twin XL, so regular twin sheets won’t fit. Check the school’s housing rules for banned items (candles, space heaters, extension cords).</p>
+  <p class="note">ROOMIE may earn a commission when you buy through these links, at no extra cost to you.</p>
+  <a class="cta" href="index.html">What is ROOMIE?</a>
+</main>
+<script>
+  // Keep in sync with app/src/data/checklist.ts and app/src/lib/affiliate.ts.
+  var AMAZON_TAG = 'roomie-20'; // TODO: real Amazon Associates tracking ID
+  var ITEMS = {
+    fridge: ['Mini fridge', 'dorm mini fridge with freezer'], microwave: ['Microwave', 'small microwave dorm'],
+    tv: ['TV', '32 inch smart tv'], rug: ['Rug', '5x7 area rug'], trash: ['Trash can', 'trash can with lid small'],
+    fan: ['Fan', 'tower fan quiet'], vacuum: ['Small vacuum', 'cordless stick vacuum'], coffee: ['Coffee maker', 'single serve coffee maker'],
+    storage: ['Under-bed storage', 'under bed storage bins'], sheets: ['Twin XL sheets', 'twin xl sheets'],
+    topper: ['Mattress topper (Twin XL)', 'twin xl mattress topper'], comforter: ['Comforter (Twin XL)', 'twin xl comforter'],
+    pillows: ['Pillows', 'bed pillows 2 pack'], towels: ['Towels', 'bath towel set'], caddy: ['Shower caddy', 'shower caddy portable'],
+    shoes: ['Shower shoes', 'shower sandals'], lamp: ['Desk lamp', 'led desk lamp'], surge: ['Surge protector', 'surge protector power strip'],
+    hangers: ['Hangers', 'slim velvet hangers'], hamper: ['Laundry hamper', 'laundry hamper collapsible']
+  };
+  var q = new URLSearchParams(location.search);
+  var name = (q.get('n') || '').slice(0, 30), school = (q.get('s') || '').slice(0, 60), dorm = (q.get('d') || '').slice(0, 60);
+  var ids = (q.get('i') || '').split(',').filter(function (id) { return ITEMS[id]; });
+  if (name) document.getElementById('title').textContent = name + '’s dorm shopping list';
+  document.getElementById('where').textContent = [school, dorm].filter(Boolean).join(' · ') || 'Everything needed for move-in';
+  var list = document.getElementById('list');
+  if (!ids.length) ids = Object.keys(ITEMS);
+  ids.forEach(function (id) {
+    var it = ITEMS[id], key = 'roomie-bought-' + id;
+    var row = document.createElement('label'); row.className = 'item';
+    var box = document.createElement('input'); box.type = 'checkbox';
+    box.checked = localStorage.getItem(key) === '1';
+    var nm = document.createElement('span'); nm.className = 'name'; nm.textContent = it[0];
+    var amz = document.createElement('a'); amz.textContent = 'Amazon'; amz.target = '_blank'; amz.rel = 'noopener';
+    amz.href = 'https://www.amazon.com/s?k=' + encodeURIComponent(it[1]) + '&tag=' + AMAZON_TAG;
+    var tgt = document.createElement('a'); tgt.textContent = 'Target'; tgt.target = '_blank'; tgt.rel = 'noopener';
+    tgt.href = 'https://www.target.com/s?searchTerm=' + encodeURIComponent(it[1]);
+    var sync = function () { row.classList.toggle('done', box.checked); localStorage.setItem(key, box.checked ? '1' : '0'); };
+    box.addEventListener('change', sync);
+    row.append(box, nm, amz, tgt); list.appendChild(row); sync();
+  });
+</script>
+</body>
+</html>
