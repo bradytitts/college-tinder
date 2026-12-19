@@ -3,3 +3,6 @@ dist/
 .vercel/
 .env*
 !.env.example
+app/public/dorm/
+app/public/sitemap.xml
+app/public/robots.txt
