@@ -1,8 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Agreement } from '../data/agreement';
 import { Claim } from '../data/checklist';
-import { OpenGroup } from '../data/groups';
+import { OPEN_GROUPS, OpenGroup } from '../data/groups';
 import { Badges, DEMO_PROFILES, Profile, samplesFor } from '../data/demoProfiles';
 import { Mode } from './season';
 import * as live from './backend';
@@ -76,6 +76,12 @@ type State = {
   liveMatched: Profile[]; // people I matched with
   matchIds: Record<string, string>; // their profile id -> match id
   newMatch: string | null; // profile id of a match to celebrate on the swipe screen
+  myId: string; // my user id on the server
+  classBoard: live.BoardRow[] | null; // my class year: where everyone's going, invites
+  liveOpenGroups: live.LiveOpenGroup[];
+  groupInvites: live.GroupInvite[]; // groups that invited me
+  groupRequests: Profile[]; // people asking to join my group
+  groupPeople: Profile[]; // everyone in groups I can see, so their names and answers show
 };
 
 export type Sublease = { id: string; area: string; price: number; from: string; note: string; mine: boolean };
@@ -110,6 +116,12 @@ const EMPTY: State = {
   liveMatched: [],
   matchIds: {},
   newMatch: null,
+  myId: '',
+  classBoard: null,
+  liveOpenGroups: [],
+  groupInvites: [],
+  groupRequests: [],
+  groupPeople: [],
 };
 
 const KEY = 'roomie-state-v3';
@@ -162,6 +174,12 @@ type Store = Omit<State, 'premium'> & {
   /** Live mode: couldn't reach the server on the last try. */
   offline: boolean;
   clearNewMatch: () => void;
+  /** Who shows up in the swipe deck (before the pool filter). */
+  deckProfiles: Profile[];
+  /** Groups looking for people that I could join. */
+  openGroups: OpenGroup[];
+  answerGroupInvite: (groupId: string, accept: boolean) => void;
+  answerGroupRequest: (profileId: string, accept: boolean) => void;
 };
 
 const Ctx = createContext<Store | null>(null);
@@ -183,57 +201,153 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     if (loaded) AsyncStorage.setItem(KEY, JSON.stringify(state));
   }, [state, loaded]);
 
-  // Live mode: upload my profile, then keep the deck, matches and chats fresh.
+  // ---------- Live mode (real users, see backend.ts) ----------
+  // Upload my profile, then keep everything fresh: chats, groups and agreements
+  // every 8 seconds; the deck, class board, open groups and subleases every minute.
+  const ref = useRef(state);
+  ref.current = state;
+  const saveTimers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
+  const fail = (e: unknown) => {
+    console.warn('ROOMIE server:', e);
+    setOffline(true);
+  };
+
+  const syncFast = async () => {
+    const myId = ref.current.myId || (await live.myUserId());
+    const { matches, messages } = await live.fetchMatchesAndMessages();
+    const matchIds = Object.fromEntries(matches.map((m) => [m.profile.id, m.matchId]));
+    // Matches and chats come first; the extras below never stop them from showing.
+    const { group, invites } = await soft(live.fetchMyGroup(), { group: null, invites: [] });
+    const agreementIds = [...matches.map((m) => `m:${m.matchId}`), ...(group ? [`g:${group.id}`] : [])];
+    const [checklists, agreements] = await Promise.all([soft(live.fetchChecklists(matchIds, myId), {}), soft(live.fetchAgreements(agreementIds, myId), {})]);
+    const names = Object.fromEntries((group?.members ?? []).map((p) => [p.id, p.name]));
+    const groupMsgs = group ? await soft(live.fetchGroupMessages(group.id, myId, names), null) : null;
+    setOffline(false);
+    setState((s) => {
+      const known = new Set(s.matches);
+      const fresh = matches.map((m) => m.profile.id).filter((id) => !known.has(id));
+      // Agreements: keep my local copy while I'm editing (it's newer than the server's).
+      const nextAgreements = { ...s.agreements };
+      for (const m of matches) {
+        const srv = agreements[`m:${m.matchId}`];
+        if (srv && saveTimers.current[m.profile.id] === undefined) nextAgreements[m.profile.id] = srv;
+      }
+      if (group) {
+        const key = `g:${group.id}`;
+        const srv = agreements[key];
+        if (srv && saveTimers.current[key] === undefined) nextAgreements[key] = srv;
+      }
+      return {
+        ...s,
+        myId,
+        liveMatched: matches.map((m) => m.profile),
+        matchIds,
+        matches: matches.map((m) => m.profile.id),
+        messages: { ...s.messages, ...messages, ...(group && groupMsgs ? { [`g:${group.id}`]: groupMsgs } : {}) },
+        // Someone liked me back since the last check.
+        newMatch: s.newMatch ?? fresh[0] ?? null,
+        checklists: { ...s.checklists, ...checklists },
+        agreements: nextAgreements,
+        group: group
+          ? {
+              id: group.id, name: group.name, size: group.size, housing: group.housing, open: group.open, createdAt: group.createdAt,
+              members: group.members.map((p) => p.id), invited: group.invited.map((p) => p.id),
+            }
+          : null,
+        groupInvites: invites,
+        groupRequests: group?.requests ?? [],
+        groupPeople: dedupe([
+          ...(group ? [...group.members, ...group.invited, ...group.requests] : []),
+          ...invites.flatMap((i) => i.members),
+          ...s.liveOpenGroups.flatMap((g) => g.members),
+        ]),
+      };
+    });
+  };
+
+  const syncSlow = async () => {
+    const myId = ref.current.myId || (await live.myUserId());
+    const [deck, board, referrals, open, subs] = await Promise.all([
+      live.fetchCandidates(),
+      soft(live.fetchClassBoard(), ref.current.classBoard),
+      soft(live.fetchReferrals(), ref.current.referrals),
+      soft(live.fetchOpenGroups(), ref.current.liveOpenGroups),
+      soft(live.fetchSubleases(myId), ref.current.subleases),
+    ]);
+    setOffline(false);
+    setState((s) => {
+      // Every 3 friends who join with my code = 1 free month of Roomie+, starting when the 3rd joined.
+      const months = Math.min(MAX_FREE_MONTHS, Math.floor(referrals.length / INVITES_PER_REWARD));
+      const freePlusUntil = months > 0 ? referrals[INVITES_PER_REWARD - 1].at + months * MONTH_MS : 0;
+      return {
+        ...s,
+        liveDeck: deck,
+        classBoard: board,
+        referrals,
+        freePlusUntil,
+        liveOpenGroups: open,
+        joinRequests: open.filter((g) => g.requested).map((g) => g.id),
+        subleases: subs,
+        groupPeople: dedupe([...s.groupPeople, ...open.flatMap((g) => g.members)]),
+      };
+    });
+  };
+
   const meJson = state.me ? JSON.stringify(state.me) : '';
   useEffect(() => {
     if (!live.LIVE || !loaded || !meJson) return;
     let stopped = false;
-    const ok = () => setOffline(false);
-    const fail = (e: unknown) => {
-      console.warn('ROOMIE server:', e);
-      setOffline(true);
+    const run = (f: () => Promise<void>) => () => {
+      if (!stopped) f().catch(fail);
     };
-    const syncChats = () =>
-      live.fetchMatchesAndMessages().then(({ matches, messages }) => {
-        if (stopped) return;
-        ok();
-        setState((s) => {
-          const matchIds = Object.fromEntries(matches.map((m) => [m.profile.id, m.matchId]));
-          const known = new Set(s.matches);
-          const fresh = matches.map((m) => m.profile.id).filter((id) => !known.has(id));
-          return {
-            ...s,
-            liveMatched: matches.map((m) => m.profile),
-            matchIds,
-            matches: matches.map((m) => m.profile.id),
-            messages: { ...s.messages, ...messages },
-            // Someone liked me back since the last check.
-            newMatch: s.newMatch ?? fresh[0] ?? null,
-          };
-        });
-      }, fail);
-    const syncDeck = () =>
-      live.fetchCandidates().then((deck) => {
-        if (!stopped) setState((s) => ({ ...s, liveDeck: deck }));
-      }, fail);
+    const me: MyProfile = JSON.parse(meJson);
     live
-      .saveMyProfile(JSON.parse(meJson))
-      .then(() => Promise.all([syncDeck(), syncChats()]), fail);
-    const chats = setInterval(syncChats, 8_000);
-    const deck = setInterval(syncDeck, 60_000);
+      .saveMyProfile(me, inviteCode(me))
+      .then(() => Promise.all([syncSlow(), syncFast()]))
+      .catch(fail);
+    const fast = setInterval(run(syncFast), 8_000);
+    const slow = setInterval(run(syncSlow), 60_000);
     return () => {
       stopped = true;
-      clearInterval(chats);
-      clearInterval(deck);
+      clearInterval(fast);
+      clearInterval(slow);
     };
   }, [loaded, meJson]);
+
+  /** Runs a server change, then refreshes. */
+  const act = (f: () => Promise<unknown>, after: 'fast' | 'slow' | 'both' = 'fast') =>
+    f()
+      .then(async () => {
+        if (after !== 'slow') await syncFast();
+        if (after !== 'fast') await syncSlow();
+      })
+      .catch(fail);
+
+  /** Server id of an agreement: match chats use the other person's id as the key, groups 'g:<id>'. */
+  const agreementServerId = (key: string) => (key.startsWith('g:') ? key : ref.current.matchIds[key] ? `m:${ref.current.matchIds[key]}` : null);
+  const saveAgreementSoon = (key: string) => {
+    const id = agreementServerId(key);
+    if (!live.LIVE || !id) return;
+    clearTimeout(saveTimers.current[key]);
+    saveTimers.current[key] = setTimeout(() => {
+      const a = ref.current.agreements[key];
+      if (a) live.saveAgreement(id, a).catch(fail).finally(() => delete saveTimers.current[key]);
+      else delete saveTimers.current[key];
+    }, 700);
+  };
 
   const store = useMemo<Store>(() => {
     const count = state.swipeDay === today() ? state.swipeCount : 0;
     const premium = state.premium || state.freePlusUntil > Date.now();
     const swipesLeft = premium ? Infinity : Math.max(0, FREE_SWIPES_PER_DAY - count);
     // Live: real people only. Demo: made-up sample profiles.
-    const allProfiles = live.LIVE ? [...state.liveMatched, ...state.liveDeck.filter((p) => !state.matchIds[p.id])] : [...DEMO_PROFILES, ...samplesFor(state.me)];
+    const allProfiles = live.LIVE
+      ? dedupe([...state.liveMatched, ...state.groupPeople, ...state.liveDeck.filter((p) => !state.matchIds[p.id])])
+      : [...DEMO_PROFILES, ...samplesFor(state.me)];
+    const deckProfiles = live.LIVE ? state.liveDeck.filter((p) => !state.matchIds[p.id]) : allProfiles;
+    const openGroups: OpenGroup[] = live.LIVE
+      ? state.liveOpenGroups.map((g) => ({ id: g.id, name: g.name, size: g.size, members: g.members.map((p) => p.id), housing: g.housing, blurb: '' }))
+      : OPEN_GROUPS;
     const addMsg = (s: State, id: string, m: Message): State => ({
       ...s,
       messages: { ...s.messages, [id]: [...(s.messages[id] ?? []), m] },
@@ -252,38 +366,63 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       // Every 3rd friend who joins with your code adds a free month of Roomie+.
       // With a real backend this runs on the server when the friend signs up.
       addReferral: (name) =>
+        // Live: referrals come from the server when friends sign up with my code.
+        void (!live.LIVE &&
         setState((s) => {
           const referrals = [...s.referrals, { name, at: Date.now() }];
           const earnedBefore = Math.min(MAX_FREE_MONTHS, Math.floor(s.referrals.length / INVITES_PER_REWARD));
           const earnedNow = Math.min(MAX_FREE_MONTHS, Math.floor(referrals.length / INVITES_PER_REWARD));
           const freePlusUntil = earnedNow > earnedBefore ? Math.max(Date.now(), s.freePlusUntil) + MONTH_MS : s.freePlusUntil;
           return { ...s, referrals, freePlusUntil };
-        }),
+        })),
       setBoardPrefs: (p) => setState((s) => (s.me ? { ...s, me: { ...s.me, ...p } } : s)),
 
       // Roommate agreement. Any change clears signatures, so nobody is held
       // to something they didn't sign.
-      setAgreementPick: (key, itemId, option) =>
+      setAgreementPick: (key, itemId, option) => {
         setState((s) => {
           const a = s.agreements[key] ?? { picks: {}, notes: '', signed: {}, updatedAt: 0 };
           return { ...s, agreements: { ...s.agreements, [key]: { ...a, picks: { ...a.picks, [itemId]: option }, signed: {}, updatedAt: Date.now() } } };
-        }),
-      setAgreementNotes: (key, notes) =>
+        });
+        saveAgreementSoon(key);
+      },
+      setAgreementNotes: (key, notes) => {
         setState((s) => {
           const a = s.agreements[key] ?? { picks: {}, notes: '', signed: {}, updatedAt: 0 };
           return { ...s, agreements: { ...s.agreements, [key]: { ...a, notes, signed: {}, updatedAt: Date.now() } } };
-        }),
-      signAgreement: (key, who) =>
+        });
+        saveAgreementSoon(key);
+      },
+      signAgreement: (key, who) => {
+        if (live.LIVE) {
+          // Only I can sign for me. Save any pending change first, so I sign the latest version.
+          const id = agreementServerId(key);
+          if (who !== 'me' || !id) return;
+          clearTimeout(saveTimers.current[key]);
+          delete saveTimers.current[key];
+          const a = ref.current.agreements[key];
+          act(() => (a ? live.saveAgreement(id, a) : Promise.resolve()).then(() => live.signAgreement(id)));
+          setState((s) => (s.agreements[key] ? { ...s, agreements: { ...s.agreements, [key]: { ...s.agreements[key], signed: { ...s.agreements[key].signed, me: Date.now() } } } } : s));
+          return;
+        }
         setState((s) => {
           const a = s.agreements[key];
           if (!a) return s;
           let next: State = { ...s, agreements: { ...s.agreements, [key]: { ...a, signed: { ...a.signed, [who]: Date.now() } } } };
           if (who === 'me') next = addMsg(next, key, { from: 'me', text: 'I signed our roommate agreement ✍️', at: Date.now(), kind: 'system' });
           return next;
-        }),
+        });
+      },
 
       // Groups (suites and shared apartments).
-      createGroup: ({ name, size, members }) =>
+      createGroup: ({ name, size, members }) => {
+        if (live.LIVE) {
+          act(async () => {
+            await live.createGroup(name, size);
+            for (const id of members) await live.inviteToGroup(id);
+          }, 'both');
+          return;
+        }
         setState((s) => {
           if (!s.me) return s;
           const g: Group = {
@@ -294,9 +433,15 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           next = addMsg(next, groupKey(g), { from: 'them', who: 'ROOMIE', text: `${name} is set up. Plan the room, split the list and make your agreement here.`, at: Date.now(), kind: 'system' });
           if (first) next = addMsg(next, groupKey(g), { from: 'them', who: first.name, text: 'Hey everyone 👋 so hyped for this', at: Date.now() + 1 });
           return next;
-        }),
+        });
+      },
       // Demo: people who already like you (or matched you) accept right away.
       inviteToGroup: (profileId) => {
+        if (live.LIVE) {
+          act(() => live.inviteToGroup(profileId));
+          setState((s) => (s.group && !s.group.invited.includes(profileId) ? { ...s, group: { ...s.group, invited: [...s.group.invited, profileId] } } : s));
+          return 'invited';
+        }
         const p = allProfiles.find((x) => x.id === profileId);
         const accepts = !!p && (p.likesYou || state.matches.includes(profileId));
         setState((s) => {
@@ -308,7 +453,18 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         });
         return accepts ? 'joined' : 'invited';
       },
-      requestJoin: (openId) => setState((s) => (s.joinRequests.includes(openId) ? s : { ...s, joinRequests: [...s.joinRequests, openId] })),
+      requestJoin: (openId) => {
+        if (live.LIVE) act(() => live.requestJoin(openId), 'slow');
+        setState((s) => (s.joinRequests.includes(openId) ? s : { ...s, joinRequests: [...s.joinRequests, openId] }));
+      },
+      answerGroupInvite: (groupId, accept) => {
+        setState((s) => ({ ...s, groupInvites: s.groupInvites.filter((i) => i.id !== groupId) }));
+        act(() => live.answerInvite(groupId, accept), 'both');
+      },
+      answerGroupRequest: (profileId, accept) => {
+        setState((s) => ({ ...s, groupRequests: s.groupRequests.filter((p) => p.id !== profileId) }));
+        act(() => live.answerRequest(profileId, accept));
+      },
       acceptJoinDemo: (og) =>
         setState((s) => {
           const g: Group = {
@@ -322,8 +478,14 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             { from: 'them', who: host?.name ?? 'ROOMIE', text: `Welcome to the group! 🎉`, at: Date.now(), kind: 'system' },
           );
         }),
-      leaveGroup: () => setState((s) => ({ ...s, group: null })),
-      setGroupOpen: (open) => setState((s) => (s.group ? { ...s, group: { ...s.group, open } } : s)),
+      leaveGroup: () => {
+        if (live.LIVE) act(() => live.leaveGroup(), 'both');
+        setState((s) => ({ ...s, group: null }));
+      },
+      setGroupOpen: (open) => {
+        if (live.LIVE) act(() => live.setGroupOpen(open));
+        setState((s) => (s.group ? { ...s, group: { ...s.group, open } } : s));
+      },
       loaded,
       profiles: allProfiles.filter((p) => !state.blocked.includes(p.id)),
       swipesLeft,
@@ -333,15 +495,20 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       verifySchoolEmail: (email) => setV({ schoolEmail: email, school: true }),
       submitId: () => setV({ id: 'pending' }),
       approveIdDemo: () => setV({ id: 'approved' }),
-      setClaim: (matchId, itemId, claim) =>
+      setClaim: (matchId, itemId, claim) => {
+        const serverMatch = live.LIVE ? state.matchIds[matchId] : undefined;
+        if (serverMatch && state.myId) live.saveClaim(serverMatch, itemId, claim, state.myId, matchId).catch(fail);
         setState((s) => ({
           ...s,
           checklists: { ...s.checklists, [matchId]: { ...(s.checklists[matchId] ?? {}), [itemId]: claim } },
-        })),
+        }));
+      },
       setRemindersOn: (v) => setState((s) => ({ ...s, remindersOn: v })),
       addLead: (listingId) => setState((s) => ({ ...s, leads: [...s.leads, { listingId, at: Date.now() }] })),
-      addSublease: (x) =>
-        setState((s) => ({ ...s, subleases: [{ ...x, id: `s${Date.now()}`, mine: true }, ...s.subleases] })),
+      addSublease: (x) => {
+        if (live.LIVE) act(() => live.addSublease(x), 'slow');
+        setState((s) => ({ ...s, subleases: [{ ...x, id: `s${Date.now()}`, mine: true }, ...s.subleases] }));
+      },
       setAmbassador: (v) => setState((s) => ({ ...s, ambassador: v })),
       // Sophomore-year housing season: look for apartment roommates for next fall.
       planNextYear: (area) =>
@@ -401,7 +568,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       },
       sendMessage: (id, text) => {
         const matchId = live.LIVE ? state.matchIds[id] : undefined;
-        if (matchId) live.sendLiveMessage(matchId, text).catch((e) => console.warn('ROOMIE message:', e));
+        if (matchId) live.sendLiveMessage(matchId, text).catch(fail);
+        else if (live.LIVE && id.startsWith('g:')) live.sendGroupMessage(id.slice(2), text).catch(fail);
         setState((s) => addMsg(s, id, { from: 'me', text, at: Date.now() }));
       },
       sharePhone: (id) => {
@@ -421,10 +589,25 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       live: live.LIVE,
       offline,
       clearNewMatch: () => setState((s) => ({ ...s, newMatch: null })),
+      deckProfiles: deckProfiles.filter((p) => !state.blocked.includes(p.id)),
+      openGroups,
     };
   }, [state, loaded, offline]);
 
   return <Ctx.Provider value={store}>{children}</Ctx.Provider>;
+}
+
+/** Waits for a server call; on failure logs it and uses the fallback. */
+function soft<T>(p: Promise<T>, fallback: T): Promise<T> {
+  return p.catch((e) => {
+    console.warn('ROOMIE server (partial):', e);
+    return fallback;
+  });
+}
+
+function dedupe(list: Profile[]): Profile[] {
+  const seen = new Set<string>();
+  return list.filter((p) => (seen.has(p.id) ? false : (seen.add(p.id), true)));
 }
 
 export function useStore(): Store {

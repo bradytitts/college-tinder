@@ -142,6 +142,7 @@ export default function AgreementScreen({
               <Button title="✍️ Sign the agreement" kind="gold" onPress={() => store.signAgreement(agreementKey, 'me')} style={{ marginTop: 12 }} />
             )}
             {st.complete &&
+              !store.live &&
               others
                 .filter((p) => !a.signed[p.id])
                 .map((p) => (

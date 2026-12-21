@@ -37,7 +37,7 @@ export default function Swipe({
 
   const deck = useMemo(
     () =>
-      store.profiles
+      store.deckProfiles
         .filter((p) => inPool(me, p))
         .filter((p) => !store.swipes[p.id])
         .filter((p) => !dormOnly || sharedDorms(me.dorms, p.dorms).length > 0)
