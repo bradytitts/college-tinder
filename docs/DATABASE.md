@@ -11,6 +11,9 @@ people see each other. You do two things in Supabase, once:
    (top right of the file), paste it into the editor and press **Run**.
 3. It should say **Success. No rows returned**. Run it only once (a second run says the tables already exist, which is fine).
 
+Then do the same with [`app/supabase/002_live_features.sql`](../app/supabase/002_live_features.sql)
+(update 2: class board, invites, groups, agreements, checklist, subleases).
+
 ## 2. Turn on sign-in without a password
 
 **Authentication → Sign In / Providers** → turn on **Allow anonymous sign-ins** → **Save**.
@@ -26,11 +29,13 @@ the same school and semester, like each other, and chat.
 
 ## What's live and what's still sample data
 
-| Live (real people) | Still on the phone or sample data |
+| Live (real people) | Still demo |
 |---|---|
-| Profiles, swipe deck (same school + semester, or same apartment area) | Verified badges (codes aren't really texted or emailed yet) |
-| Matches, chat, "Share my number" | Groups, open groups, roommate agreements, who's-bringing-what |
-| Block and report | "Where's everyone going?", invite counts, leaderboard |
+| Profiles, swipe deck, "who liked you" (Roomie+) | Phone and school email codes (shown on screen, not sent: texting costs money) |
+| Matches, chat, "Share my number", block and report | Verified badges (only shown once codes are really sent) |
+| "Where's everyone going?", class counts, invite rewards and leaderboard | Payments, until the Stripe keys are added in Railway ([GETTING_PAID.md](GETTING_PAID.md)) |
+| Groups: create, invite, ask to join, accept, group chat | Local deals and featured apartments: sample businesses are hidden until real ones pay |
+| Roommate agreements (signing), who's-bringing-what checklist, subleases | |
 
 ## Privacy (how the rules work)
 

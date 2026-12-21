@@ -37,6 +37,7 @@ export default function Campus() {
   const [subFrom, setSubFrom] = useState<string | null>(null);
   const [subNote, setSubNote] = useState('');
   const subs = store.subleases.filter((x) => x.area === area);
+  const deals = DEALS.filter((d) => (d.area === '*' || d.area === area) && !(store.live && d.business.startsWith('Sample')));
   const list = SAMPLE.filter((p) => tag === 'All' || p.tag === tag);
 
   return (
@@ -76,7 +77,13 @@ export default function Campus() {
 
       {/* Local businesses pay to be listed here. */}
       <Text style={[T.h2, { marginTop: 10, marginBottom: 10 }]}>Local deals</Text>
-      {DEALS.filter((d) => d.area === '*' || d.area === area).map((d) => (
+      {/* Live: sample businesses are hidden. Real ones go in src/data/local.ts once they pay (partners page). */}
+      {deals.length === 0 && (
+        <Card>
+          <Text style={T.sub}>No deals in {area} yet. Local businesses can list one on the partners page.</Text>
+        </Card>
+      )}
+      {deals.map((d) => (
         <Card key={d.id}>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
             <Text style={{ fontSize: 30, marginRight: 12 }}>{d.emoji}</Text>
@@ -102,7 +109,7 @@ export default function Campus() {
         <Button title="Start apartment matching" onPress={() => store.planNextYear(area)} />
       </Card>
 
-      {LISTINGS.map((l) => {
+      {LISTINGS.filter((l) => !store.live || !l.name.startsWith('Sample')).map((l) => {
         const sent = store.leads.some((x) => x.listingId === l.id);
         return (
           <Card key={l.id}>

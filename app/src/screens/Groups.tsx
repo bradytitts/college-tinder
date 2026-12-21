@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { Profile } from '../data/demoProfiles';
-import { GROUP_SIZES, OPEN_GROUPS, OpenGroup } from '../data/groups';
+import { GROUP_SIZES, OpenGroup } from '../data/groups';
 import { getCollege } from '../data/schools';
 import { Answers } from '../data/quiz';
 import { compatibility } from '../lib/compat';
@@ -45,6 +45,7 @@ export default function GroupsView({ openPaywall }: { openPaywall: () => void })
         <MyGroup group={g} openChat={() => setChatOpen(true)} openAgreement={() => setAgreementOpen(true)} openPaywall={openPaywall} />
       ) : (
         <>
+          <GroupInvites />
           <StartGroup />
           <OpenGroups />
         </>
@@ -64,6 +65,28 @@ export default function GroupsView({ openPaywall }: { openPaywall: () => void })
 
 const membersOf = (g: { members: string[] }, profiles: Profile[]) =>
   g.members.map((id) => profiles.find((p) => p.id === id)).filter((p): p is Profile => !!p);
+
+// Live: groups that invited me.
+function GroupInvites() {
+  const store = useStore();
+  if (!store.groupInvites.length) return null;
+  return (
+    <>
+      {store.groupInvites.map((inv) => (
+        <Card key={inv.id} style={{ borderColor: C.gold }}>
+          <Text style={[T.h3, { color: C.gold }]}>📩 You’re invited to {inv.name}</Text>
+          <Text style={[T.sub, { marginVertical: 6 }]}>
+            {inv.members.map((p) => p.name).join(', ')} · {inv.members.length}/{inv.size} people · you’d fit {fitWith(store.me!.answers, inv.members.map((m) => m.answers))}%
+          </Text>
+          <View style={{ flexDirection: 'row' }}>
+            <Button title="Join" onPress={() => store.answerGroupInvite(inv.id, true)} style={{ flex: 1, marginRight: 8 }} />
+            <Button title="No thanks" kind="ghost" onPress={() => store.answerGroupInvite(inv.id, false)} style={{ flex: 1 }} />
+          </View>
+        </Card>
+      ))}
+    </>
+  );
+}
 
 function StartGroup() {
   const store = useStore();
@@ -117,7 +140,8 @@ function StartGroup() {
 function OpenGroups() {
   const store = useStore();
   const me = store.me!;
-  const groups = OPEN_GROUPS.filter((og) => {
+  // Live: the server already picked groups in my pool.
+  const groups = store.live ? store.openGroups : store.openGroups.filter((og) => {
     if (og.housing !== me.housing || og.members.some((id) => store.blocked.includes(id))) return false;
     if (og.housing === 'dorm') return og.schoolId === me.schoolId && !!me.term && !!og.term && termLabel(og.term) === termLabel(me.term);
     return og.area === me.area;
@@ -153,7 +177,7 @@ function OpenGroupCard({ og }: { og: OpenGroup }) {
       <Text style={[T.sub, { marginTop: 2 }]}>
         {members.length}/{og.size} people · {og.size - members.length} {og.size - members.length === 1 ? 'spot' : 'spots'} open
       </Text>
-      <Text style={[T.body, { marginVertical: 8 }]}>{og.blurb}</Text>
+      {og.blurb ? <Text style={[T.body, { marginVertical: 8 }]}>{og.blurb}</Text> : <View style={{ height: 8 }} />}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginBottom: 10 }}>
         {members.map((p) => (
           <View key={p.id} style={{ flexDirection: 'row', alignItems: 'center', marginRight: 14, marginBottom: 4 }}>
@@ -167,9 +191,11 @@ function OpenGroupCard({ og }: { og: OpenGroup }) {
       ) : requested ? (
         <>
           <Text style={[T.body, { color: C.good, fontWeight: '700' }]}>Request sent ✓ They’ll see your profile and fit score.</Text>
-          <Pressable onPress={() => store.acceptJoinDemo(og)}>
-            <Text style={[T.sub, { marginTop: 8, textDecorationLine: 'underline' }]}>(Demo) They accept</Text>
-          </Pressable>
+          {!store.live && (
+            <Pressable onPress={() => store.acceptJoinDemo(og)}>
+              <Text style={[T.sub, { marginTop: 8, textDecorationLine: 'underline' }]}>(Demo) They accept</Text>
+            </Pressable>
+          )}
         </>
       ) : (
         <Button title="🙋 Ask to join" kind="ghost" onPress={() => store.requestJoin(og.id)} />
@@ -223,6 +249,24 @@ function MyGroup({ group: g, openChat, openAgreement, openPaywall }: { group: Gr
           <Button title={agr.allSigned ? '📝 Signed ✓' : `📝 Agreement ${agr.decided}/${agr.total}`} kind="ghost" onPress={openAgreement} style={{ flex: 1 }} />
         </View>
       </Card>
+
+      {store.groupRequests.map((p) => (
+        <Card key={p.id} style={{ borderColor: C.gold }}>
+          <Text style={[T.h3, { color: C.gold }]}>🙋 {p.name} wants to join</Text>
+          <Text style={[T.sub, { marginVertical: 6 }]}>
+            {fitWith(p.answers, allAnswers)}% group fit · {p.focus}
+            {p.bio ? `\n“${p.bio}”` : ''}
+          </Text>
+          {spots > 0 ? (
+            <View style={{ flexDirection: 'row' }}>
+              <Button title="Accept" onPress={() => store.answerGroupRequest(p.id, true)} style={{ flex: 1, marginRight: 8 }} />
+              <Button title="Decline" kind="ghost" onPress={() => store.answerGroupRequest(p.id, false)} style={{ flex: 1 }} />
+            </View>
+          ) : (
+            <Button title="Group is full · Decline" kind="ghost" onPress={() => store.answerGroupRequest(p.id, false)} />
+          )}
+        </Card>
+      ))}
 
       {spots > 0 && (
         <>
