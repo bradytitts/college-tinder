@@ -170,6 +170,14 @@ language sql stable security definer set search_path = public as $$
   order by m.created_at;
 $$;
 
+-- New Supabase projects don't give the app access to tables by default.
+-- Signed-in people get table access here; the row-level security policies
+-- above still decide which rows they can see or change.
+grant select, insert, update, delete on profiles, private_contact, blocks to authenticated;
+grant select on swipes, matches to authenticated;
+grant select, insert on messages to authenticated;
+grant insert on reports, id_checks to authenticated;
+
 -- Only signed-in people can call these.
 revoke execute on function candidates(), swipe(uuid, boolean), my_matches(), is_blocked(uuid, uuid) from public, anon;
 grant execute on function candidates(), swipe(uuid, boolean), my_matches(), is_blocked(uuid, uuid) to authenticated;
@@ -188,6 +196,7 @@ alter table checklist_claims enable row level security;
 create policy "roommates edit their checklist" on checklist_claims for all using (
   exists (select 1 from matches m where m.id = match_id and auth.uid() in (m.user_a, m.user_b))
 );
+grant select, insert, update, delete on checklist_claims to authenticated;
 
 -- Campus mode revenue: sponsored deals, featured apartments and their leads.
 create table sponsors (
@@ -204,6 +213,7 @@ create table sponsors (
 );
 alter table sponsors enable row level security;
 create policy "anyone signed in sees active sponsors" on sponsors for select using (active and auth.uid() is not null);
+grant select on sponsors to authenticated;
 
 create table leads (
   id bigint generated always as identity primary key,
@@ -214,6 +224,7 @@ create table leads (
 );
 alter table leads enable row level security;
 create policy "create own leads" on leads for insert with check (user_id = auth.uid() and consented);
+grant insert on leads to authenticated;
 
 create table subleases (
   id bigint generated always as identity primary key,
@@ -227,6 +238,7 @@ create table subleases (
 alter table subleases enable row level security;
 create policy "read subleases" on subleases for select using (auth.uid() is not null);
 create policy "post own subleases" on subleases for all using (user_id = auth.uid());
+grant select, insert, update, delete on subleases to authenticated;
 
 -- ---------------------------------------------------------------------------
 -- Numbers to pitch colleges and private dorms, e.g. "80% of Mandeville
