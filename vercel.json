@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "installCommand": "npm install && cd app && npm ci",
-  "buildCommand": "cd app && npx expo export --platform web --output-dir ../dist",
+  "buildCommand": "node scripts/build-dorm-guides.mjs && cd app && npx expo export --platform web --output-dir ../dist",
   "outputDirectory": "dist",
   "rewrites": [
     { "source": "/i/:code", "destination": "/index.html" },

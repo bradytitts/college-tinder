@@ -7,7 +7,7 @@
     "node": "22.x"
   },
   "scripts": {
-    "build": "cd app && npm ci && npx expo export --platform web --output-dir ../dist",
+    "build": "node scripts/build-dorm-guides.mjs && cd app && npm ci && npx expo export --platform web --output-dir ../dist",
     "start": "node server.js"
   },
   "dependencies": {

@@ -7,6 +7,7 @@ Swipe to find a roommate for a college dorm or a shared apartment, whether you'r
 - App code: [`app/`](app) (Expo / React Native). It runs as a **web app** people add to their Home Screen, so it doesn't need the App Store or Google Play.
 - Payment functions: [`api/`](api) (Stripe, runs on Vercel)
 - **Go live and get paid:** [`docs/GETTING_PAID.md`](docs/GETTING_PAID.md)
+- **Dorm packing pages for every college + the Rolex money math:** [`docs/ROLEX_PLAN.md`](docs/ROLEX_PLAN.md)
 
 ## What works now (demo build)
 - **📲 Add to Home Screen popup** the first time someone opens ROOMIE in a phone browser, with an animated iPhone walkthrough ([watch it](docs/screenshots/add-to-home-screen.gif)): ••• → Share → Add to Home Screen → Open as Web App → Add. Android gets an **Install** button (Chrome) or steps. People who open the link inside Instagram, Snapchat or TikTok are told to open it in Safari or Chrome first, because those apps' built-in browsers can't add to the Home Screen. It can be reopened from the Me tab.
