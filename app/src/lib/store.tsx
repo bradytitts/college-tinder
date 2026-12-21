@@ -5,6 +5,7 @@ import { Claim } from '../data/checklist';
 import { OpenGroup } from '../data/groups';
 import { Badges, DEMO_PROFILES, Profile, samplesFor } from '../data/demoProfiles';
 import { Mode } from './season';
+import * as live from './backend';
 
 export const FREE_SWIPES_PER_DAY = 25;
 export const PRICE_SUB = '$1.99/month';
@@ -70,6 +71,11 @@ type State = {
   agreements: Record<string, Agreement>; // match id or group key -> roommate agreement
   group: Group | null;
   joinRequests: string[]; // open groups I asked to join
+  // Live mode (real users through Supabase, see backend.ts):
+  liveDeck: Profile[]; // people in my pool I haven't swiped on
+  liveMatched: Profile[]; // people I matched with
+  matchIds: Record<string, string>; // their profile id -> match id
+  newMatch: string | null; // profile id of a match to celebrate on the swipe screen
 };
 
 export type Sublease = { id: string; area: string; price: number; from: string; note: string; mine: boolean };
@@ -100,6 +106,10 @@ const EMPTY: State = {
   agreements: {},
   group: null,
   joinRequests: [],
+  liveDeck: [],
+  liveMatched: [],
+  matchIds: {},
+  newMatch: null,
 };
 
 const KEY = 'roomie-state-v3';
@@ -147,6 +157,11 @@ type Store = Omit<State, 'premium'> & {
   boost: () => void;
   setModeOverride: (m: Mode | null) => void;
   resetAll: () => void;
+  /** True when real users are connected (Supabase). */
+  live: boolean;
+  /** Live mode: couldn't reach the server on the last try. */
+  offline: boolean;
+  clearNewMatch: () => void;
 };
 
 const Ctx = createContext<Store | null>(null);
@@ -154,6 +169,7 @@ const Ctx = createContext<Store | null>(null);
 export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<State>(EMPTY);
   const [loaded, setLoaded] = useState(false);
+  const [offline, setOffline] = useState(false);
 
   useEffect(() => {
     AsyncStorage.getItem(KEY)
@@ -167,11 +183,57 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     if (loaded) AsyncStorage.setItem(KEY, JSON.stringify(state));
   }, [state, loaded]);
 
+  // Live mode: upload my profile, then keep the deck, matches and chats fresh.
+  const meJson = state.me ? JSON.stringify(state.me) : '';
+  useEffect(() => {
+    if (!live.LIVE || !loaded || !meJson) return;
+    let stopped = false;
+    const ok = () => setOffline(false);
+    const fail = (e: unknown) => {
+      console.warn('ROOMIE server:', e);
+      setOffline(true);
+    };
+    const syncChats = () =>
+      live.fetchMatchesAndMessages().then(({ matches, messages }) => {
+        if (stopped) return;
+        ok();
+        setState((s) => {
+          const matchIds = Object.fromEntries(matches.map((m) => [m.profile.id, m.matchId]));
+          const known = new Set(s.matches);
+          const fresh = matches.map((m) => m.profile.id).filter((id) => !known.has(id));
+          return {
+            ...s,
+            liveMatched: matches.map((m) => m.profile),
+            matchIds,
+            matches: matches.map((m) => m.profile.id),
+            messages: { ...s.messages, ...messages },
+            // Someone liked me back since the last check.
+            newMatch: s.newMatch ?? fresh[0] ?? null,
+          };
+        });
+      }, fail);
+    const syncDeck = () =>
+      live.fetchCandidates().then((deck) => {
+        if (!stopped) setState((s) => ({ ...s, liveDeck: deck }));
+      }, fail);
+    live
+      .saveMyProfile(JSON.parse(meJson))
+      .then(() => Promise.all([syncDeck(), syncChats()]), fail);
+    const chats = setInterval(syncChats, 8_000);
+    const deck = setInterval(syncDeck, 60_000);
+    return () => {
+      stopped = true;
+      clearInterval(chats);
+      clearInterval(deck);
+    };
+  }, [loaded, meJson]);
+
   const store = useMemo<Store>(() => {
     const count = state.swipeDay === today() ? state.swipeCount : 0;
     const premium = state.premium || state.freePlusUntil > Date.now();
     const swipesLeft = premium ? Infinity : Math.max(0, FREE_SWIPES_PER_DAY - count);
-    const allProfiles = [...DEMO_PROFILES, ...samplesFor(state.me)];
+    // Live: real people only. Demo: made-up sample profiles.
+    const allProfiles = live.LIVE ? [...state.liveMatched, ...state.liveDeck.filter((p) => !state.matchIds[p.id])] : [...DEMO_PROFILES, ...samplesFor(state.me)];
     const addMsg = (s: State, id: string, m: Message): State => ({
       ...s,
       messages: { ...s.messages, [id]: [...(s.messages[id] ?? []), m] },
@@ -292,15 +354,38 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             modeOverride: 'housing',
           };
         }),
-      blockAndReport: (id, reason) =>
+      blockAndReport: (id, reason) => {
+        if (live.LIVE) live.blockLive(id, reason).catch((e) => console.warn('ROOMIE block:', e));
         setState((s) => ({
           ...s,
           blocked: [...s.blocked, id],
           matches: s.matches.filter((m) => m !== id),
           reports: reason ? [...s.reports, { id, reason, at: Date.now() }] : s.reports,
-        })),
+        }));
+      },
       saveProfile: (p) => setState((s) => ({ ...s, me: p })),
       swipe: (id, dir) => {
+        if (live.LIVE) {
+          // The server says whether it's a match; the swipe screen shows it when it does.
+          setState((s) => {
+            const c = s.swipeDay === today() ? s.swipeCount : 0;
+            return { ...s, swipes: { ...s.swipes, [id]: dir }, swipeDay: today(), swipeCount: c + 1 };
+          });
+          live.sendSwipe(id, dir === 'like').then((matchId) => {
+            if (!matchId) return;
+            setState((s) => {
+              const p = s.liveDeck.find((x) => x.id === id);
+              return {
+                ...s,
+                matches: s.matches.includes(id) ? s.matches : [...s.matches, id],
+                matchIds: { ...s.matchIds, [id]: matchId },
+                liveMatched: p && !s.liveMatched.some((x) => x.id === id) ? [...s.liveMatched, p] : s.liveMatched,
+                newMatch: id,
+              };
+            });
+          }, (e) => console.warn('ROOMIE swipe:', e));
+          return false;
+        }
         const target = allProfiles.find((p) => p.id === id);
         const isMatch = dir === 'like' && !!target?.likesYou && !state.matches.includes(id);
         setState((s) => {
@@ -314,17 +399,30 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         });
         return isMatch;
       },
-      sendMessage: (id, text) => setState((s) => addMsg(s, id, { from: 'me', text, at: Date.now() })),
-      sharePhone: (id) =>
-        setState((s) =>
-          s.me ? addMsg(s, id, { from: 'me', text: `My number: ${s.me.phone}`, at: Date.now(), kind: 'phone' }) : s,
-        ),
+      sendMessage: (id, text) => {
+        const matchId = live.LIVE ? state.matchIds[id] : undefined;
+        if (matchId) live.sendLiveMessage(matchId, text).catch((e) => console.warn('ROOMIE message:', e));
+        setState((s) => addMsg(s, id, { from: 'me', text, at: Date.now() }));
+      },
+      sharePhone: (id) => {
+        if (!state.me) return;
+        const text = `My number: ${state.me.phone}`;
+        const matchId = live.LIVE ? state.matchIds[id] : undefined;
+        if (matchId) live.sendLiveMessage(matchId, text, 'phone').catch((e) => console.warn('ROOMIE message:', e));
+        setState((s) => addMsg(s, id, { from: 'me', text, at: Date.now(), kind: 'phone' }));
+      },
       setPremium: (v) => setState((s) => ({ ...s, premium: v })),
       boost: () => setState((s) => ({ ...s, boostedUntil: Date.now() + 24 * 3_600_000 })),
       setModeOverride: (m) => setState((s) => ({ ...s, modeOverride: m })),
-      resetAll: () => setState(EMPTY),
+      resetAll: () => {
+        if (live.LIVE) live.signOutLive().catch((e) => console.warn('ROOMIE sign out:', e));
+        setState(EMPTY);
+      },
+      live: live.LIVE,
+      offline,
+      clearNewMatch: () => setState((s) => ({ ...s, newMatch: null })),
     };
-  }, [state, loaded]);
+  }, [state, loaded, offline]);
 
   return <Ctx.Provider value={store}>{children}</Ctx.Provider>;
 }
