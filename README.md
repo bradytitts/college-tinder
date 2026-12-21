@@ -7,6 +7,7 @@ Swipe to find a roommate for a college dorm or a shared apartment, whether you'r
 - App code: [`app/`](app) (Expo / React Native). It runs as a **web app** people add to their Home Screen, so it doesn't need the App Store or Google Play.
 - Payment functions: [`api/`](api) (Stripe, runs on Vercel)
 - **Go live and get paid:** [`docs/GETTING_PAID.md`](docs/GETTING_PAID.md)
+- **Real users (database setup, 2 steps):** [`docs/DATABASE.md`](docs/DATABASE.md)
 - **Dorm packing pages for every college + the Rolex money math:** [`docs/ROLEX_PLAN.md`](docs/ROLEX_PLAN.md)
 
 ## What works now (demo build)

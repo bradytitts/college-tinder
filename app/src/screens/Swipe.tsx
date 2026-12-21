@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Modal, ScrollView, Text, View } from 'react-native';
 import { Badges, Profile } from '../data/demoProfiles';
 import { QUIZ } from '../data/quiz';
@@ -26,6 +26,14 @@ export default function Swipe({
   const where = isDorm ? schoolDisplayName(me) : me.area;
   const [dormOnly, setDormOnly] = useState(false);
   const [justMatched, setJustMatched] = useState<Profile | null>(null);
+
+  // Live mode: matches arrive from the server, also when someone likes you back later.
+  useEffect(() => {
+    if (!store.newMatch) return;
+    const p = store.profiles.find((x) => x.id === store.newMatch);
+    if (p) setJustMatched(p);
+    store.clearNewMatch();
+  }, [store.newMatch]);
 
   const deck = useMemo(
     () =>

@@ -15,6 +15,7 @@ import { canInstall, openInstallGuide } from './InstallPrompt';
 import { cancelReminders, remindersFor, scheduleReminders } from '../lib/reminders';
 
 export default function Me({ openPaywall, openVerify }: { openPaywall: () => void; openVerify: () => void }) {
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const store = useStore();
   const me = store.me!;
   const color = (me.schoolId && (getCollege(me.schoolId)?.color ?? colorsFor(me.schoolId)?.primary)) || C.brandDark;
@@ -142,8 +143,23 @@ export default function Me({ openPaywall, openVerify }: { openPaywall: () => voi
         </Text>
       </Card>
 
-      <Button title="Reset demo (start over)" kind="ghost" onPress={store.resetAll} />
-      <Text style={[T.sub, { textAlign: 'center', marginTop: 12 }]}>Demo build · data saved on this device only</Text>
+      {store.live ? (
+        <>
+          <Button
+            title={confirmDelete ? 'Tap again to delete everything' : 'Delete my account'}
+            kind="ghost"
+            onPress={() => (confirmDelete ? store.resetAll() : setConfirmDelete(true))}
+          />
+          <Text style={[T.sub, { textAlign: 'center', marginTop: 12 }]}>
+            {store.offline ? 'Can’t reach ROOMIE right now. Check your connection.' : 'Deletes your profile, matches and chats.'}
+          </Text>
+        </>
+      ) : (
+        <>
+          <Button title="Reset demo (start over)" kind="ghost" onPress={store.resetAll} />
+          <Text style={[T.sub, { textAlign: 'center', marginTop: 12 }]}>Demo build · data saved on this device only</Text>
+        </>
+      )}
     </ScrollView>
   );
 }
